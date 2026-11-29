@@ -1,7 +1,7 @@
 # Graph Report - adventure-land-scripts-backup  (2026-11-30)
 
 ## Corpus Check
-- 67 files · ~193,023 words
+- 67 files · ~193,065 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 392,176 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9cd080ac`
+- Built from commit: `d2849a55`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -347,16 +347,16 @@ Nodes (19): aimAt(), getOffTankTauntTarget(), getTauntTarget(), getWarriorCast()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `The crypt run is judged, not listed (crypt_fighter_strat.16.js)` connect `basic_warrior.9.js` to `Dungeon Strat Chain`, `Crypt Fight`, `Kiting & Targeting`, `Cavalry Oneeye Tagging`, `caracAL runner / coordinator`?**
-  _High betweenness centrality (0.099) - this node is a cross-community bridge._
+  _High betweenness centrality (0.096) - this node is a cross-community bridge._
 - **What connects `adventureland_mongodb server repo`, `graphify usage rules`, `Leader sends party invites (partyMems[0])` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Merchant Bank Storage` be split into smaller, more focused modules?**
   _Cohesion score 0.06101914962674456 - nodes in this community are weakly interconnected._
 - **Why does `Native town() settles on landing (useTownWithRetry)` connect `Same-map walking corner to corner (getTautPath)` to `Merchant Home & Stand`?**
-  _High betweenness centrality (0.093) - this node is a cross-community bridge._
+  _High betweenness centrality (0.092) - this node is a cross-community bridge._
 - **Should `dungeon_fighter_strat.57.js` be split into smaller, more focused modules?**
   _Cohesion score 0.062342342342342344 - nodes in this community are weakly interconnected._
 - **Why does `Town fallback walks inside the trip (walkOnMap)` connect `Same-map walking corner to corner (getTautPath)` to `strategic_smart_move.21.js`?**
-  _High betweenness centrality (0.093) - this node is a cross-community bridge._
+  _High betweenness centrality (0.091) - this node is a cross-community bridge._
 - **Should `Combat Calc & Roles` be split into smaller, more focused modules?**
   _Cohesion score 0.04 - nodes in this community are weakly interconnected._

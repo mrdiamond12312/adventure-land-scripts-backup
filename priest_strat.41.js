@@ -129,7 +129,13 @@ function calculatePriestItems(target) {
   const currentTarget = get_targeted_monster();
   const isTanking = isAssignedAsTanker();
   const fireball = getImminentFireball();
-  const feelingLucky = !fireball && shouldWearLuckGear() && !isPriestInDanger();
+  const luckWanted = !fireball && shouldWearLuckGear();
+  const feelingLucky = luckWanted && !isPriestInDanger();
+  /** Burn alone does not stop luck on a fireroamer */
+  const fireroamerLuck =
+    luckWanted &&
+    currentTarget?.mtype === "fireroamer" &&
+    character.hp >= character.max_hp * PRIEST_LUCK_MIN_HP_RATIO;
   const feelingWise =
     !fireball &&
     !isTanking &&
@@ -137,7 +143,7 @@ function calculatePriestItems(target) {
   const { tankGear, statGear, healGear } = getPriestGearPicks(
     fireball,
     isTanking,
-    feelingLucky,
+    feelingLucky || fireroamerLuck,
     feelingWise,
   );
 
