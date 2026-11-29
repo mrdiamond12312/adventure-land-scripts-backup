@@ -6,6 +6,7 @@ const EVENT_FIGHTS = [
   fightGoobrawl,
   fightGargoyle,
   fightLowestHpBoss,
+  () => fightSimpleBoss(["grinch"]),
   fightCrabxx,
   fightGraveyard,
   fightSnowman,
@@ -89,6 +90,7 @@ const SIMPLE_BOSSES = {
   mrpumpkin: {},
   mrgreen: {},
   icegolem: { usePull: false },
+  grinch: {},
   pinkgoo: {},
   wabbit: { rangeRate: () => (character.range < 100 ? 0.1 : 0.4) },
 };

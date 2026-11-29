@@ -2714,7 +2714,7 @@ One queue and one `exchangeSomething`; the holiday turn-ins used to be a second 
 - **Bank pulls only when the bag total is short.** `bank_retrieve` without a bag slot merges into
   the existing stack, so a pull never adds a slot for unmarked items.
 - **`holidayNpc`: Jayson (ornament), Faith (mistletoe), Santa (candycane)** are walked to during
-  `holidayseason`, computer or not; the rest of the year the same entries go to Xyn. `npc` (the
+  `holidayseason` without a computer (2026-11-30: with one he walked to Faith for nothing); the rest of the year the same entries go to Xyn. `npc` (the
   quest items: seashell, leather, gemfragment) is walked to only without a computer. The server's
   `exchange` checks distance to `G.quests[def.quest]` when the item has a `quest`, else to Xyn
   (`G.maps.main.exchange`), and skips the check with a computer. The holiday tokens have no

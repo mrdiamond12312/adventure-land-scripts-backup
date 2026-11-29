@@ -189,12 +189,15 @@ async function cleaveLoop() {
 // --- Skills, each on its own runSkillLoop (see startSkillLoops) ---
 
 /**
- * Defensive taunt target only: a mob to peel off an ally, or a weak current
- * target attacking a party member
+ * Defensive taunt target only: a portal mob to hold, a mob to peel off an
+ * ally, or a weak current target attacking a party member
  * @returns {Object|null} the mob to taunt, or null
  */
 function getTauntTarget() {
   if (character.mp <= G.skills["taunt"].mp) return null;
+
+  const portalMob = getPortalMobToHold();
+  if (portalMob) return portalMob;
 
   const baitedBoss = getBaitedBoss();
   if (
@@ -314,6 +317,7 @@ function startSkillLoops() {
     skill: "stomp",
     canUse: () => {
       const hasBasher = locate_item("basher") !== -1;
+      if (getPortingMobToStun()) return hasBasher;
       const frostballBoss = getFrostballBoss();
       if (frostballBoss)
         return (
@@ -344,7 +348,7 @@ function startSkillLoops() {
 
   runSkillLoop({
     skill: "agitate",
-    canUse: () => shouldAgitateBossBack(),
+    canUse: () => shouldAgitatePortalMob() || shouldAgitateBossBack(),
     cast: () => use_skill("agitate"),
   });
 

@@ -12,7 +12,7 @@ var exchangeFetchAt = 0;
 /**
  * Exchange queue, tried in order — the first entry with enough stock wins.
  * `npc` is where to walk without a computer, only the quest items need one.
- * `holidayNpc` is walked to during holidayseason, computer or not; out of
+ * `holidayNpc` is walked to during holidayseason without a computer; out of
  * season the token goes through Xyn like the rest.
  * `keep` is held back from the bag total.
  * @type {{name: string, quantity: number, keep?: number, npc?: string, holidayNpc?: string}[]}
@@ -123,7 +123,7 @@ function isExchangeQueued(itemName) {
 
 /** @returns {string|undefined} the npc to walk to for this entry now, if any */
 function getExchangeNpc(entry) {
-  if (entry.holidayNpc && server.status["holidayseason"])
+  if (entry.holidayNpc && server.status["holidayseason"] && !haveAComputer())
     return entry.holidayNpc;
   if (entry.npc && !haveAComputer()) return entry.npc;
 }

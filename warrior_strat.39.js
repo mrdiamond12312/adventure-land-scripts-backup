@@ -380,6 +380,101 @@ async function warriorCleave(strategyName) {
   });
 }
 
+const PORT_STUN = {
+  leashMargin: 120, // px short of the leash a stranger's chase is stunned at
+  stuckMs: 700, // standing out of attack range this long reads as a failed path
+};
+
+/** Portal mob id → since when it has stood out of attack range of its target */
+const portStuckSince = {};
+
+/** @returns {number} the server's chase leash (all_smart mode); past it a portal mob ports to its target */
+const portLeash = (mtype) =>
+  Math.min(G.monsters[mtype].range / 1.6, 240) +
+  Math.min(100, G.monsters[mtype].attack / 5) +
+  160 +
+  320;
+
+/**
+ * A portal mob (the Grinch) in stomp range about to port after a stranger:
+ * its target near the leash, out of sight, or channeling town, or the mob
+ * stuck out of attack range (a failed path ports it too). Stunned, it drops
+ * the chase and stays.
+ * @returns {Object|undefined}
+ */
+function getPortingMobToStun() {
+  return Object.values(parent.entities).find((mob) => {
+    if (!isPortalMob(mob)) return false;
+
+    const chased = mob.target && get_player(mob.target);
+    const isStuck =
+      !!chased &&
+      !mob.moving &&
+      distance(chased, mob) > G.monsters[mob.mtype].range;
+    if (isStuck) portStuckSince[mob.id] ??= Date.now();
+    else delete portStuckSince[mob.id];
+
+    if (!mob.target || partyMems.includes(mob.target) || mob.s?.stunned)
+      return false;
+    if (distance(mob, character) >= G.skills.stomp.range) return false;
+
+    return (
+      !chased ||
+      !!chased.c?.town ||
+      distance(chased, mob) > portLeash(mob.mtype) - PORT_STUN.leashMargin ||
+      (isStuck && Date.now() - portStuckSince[mob.id] >= PORT_STUN.stuckMs)
+    );
+  });
+}
+
+const isPortalMob = (mob) =>
+  mob.type === "monster" && !!G.monsters[mob.mtype]?.abilities?.portal;
+
+/**
+ * A portal mob (the Grinch) in taunt range on someone taunt can take it from:
+ * our side or a fellow coop hitter. Held, it never picks a random player
+ * server-wide to port to.
+ * @returns {Object|undefined}
+ */
+function getPortalMobToHold() {
+  return Object.values(parent.entities).find(
+    (mob) =>
+      isPortalMob(mob) &&
+      !!mob.target &&
+      mob.target !== character.name &&
+      isAgitatable(mob) &&
+      is_in_range(mob, "taunt"),
+  );
+}
+
+/**
+ * Whether agitate should grab a portal mob that just dropped its target, before
+ * it picks a random player to port to; taunt skips a passive mob with none.
+ * Nothing else it would pull may be formidable.
+ * @returns {boolean}
+ */
+function shouldAgitatePortalMob() {
+  if (is_on_cooldown("agitate") || character.mp < G.skills.agitate.mp)
+    return false;
+
+  const pulled = Object.values(parent.entities).filter(
+    (mob) =>
+      mob.type === "monster" &&
+      mob.target !== character.name &&
+      is_in_range(mob, "agitate") &&
+      isAgitatable(mob),
+  );
+  return (
+    pulled.some((mob) => isPortalMob(mob) && !mob.target) &&
+    !pulled.some(
+      (mob) =>
+        isHandsOffMob(mob) ||
+        MELEE_IGNORE_LIST.includes(mob.mtype) ||
+        calculateDamage(mob, character) > MAX_MOB_DPS,
+    )
+  );
+}
+
 let isStomping = false;
 async function warriorStomp() {
   const monstersInStompRange = Object.values(parent.entities).filter(
