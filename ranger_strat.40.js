@@ -106,11 +106,68 @@ function equipRangerItems(target) {
   });
 }
 
+/**
+ * Cupid aside, the bow with the most damage per second on the target, as the
+ * mage scores it: hits with crits capped at its hp, burn procs on hits that
+ * leave it alive, and on a 1hp mob just the hits (a crit lands two). A rescue
+ * mob (the Reindeer) takes no procs. Ties keep the worn bow.
+ * @param {Object} [options]
+ * @param {boolean} [options.skipPoucher] - its blast would wake a fresh mob
+ * @returns {string|undefined}
+ */
+function pickBestBow(target, { skipPoucher = false } = {}) {
+  const takesProcs = !G.monsters[target.mtype]?.rescue;
+  const rivals = takesProcs ? burnRivalRates(target) : undefined;
+  const worn = character.slots.mainhand
+    ? item_info(character.slots.mainhand)
+    : {};
+  const hp = target.max_hp ?? target.hp ?? Infinity;
+  const burnMultiplier = G.maps[character.map]?.burn_multiplier ?? 1;
+
+  const dpsOf = (info) => {
+    const hit = effectiveAttackWith(info) * mitigation(character, target);
+    if (!takesProcs) return hit;
+
+    const withBow = (stat) =>
+      (character[stat] ?? 0) + (info[stat] ?? 0) - (worn[stat] ?? 0);
+    const stats = { crit: withBow("crit"), critdamage: withBow("critdamage") };
+    const crit = Math.min(stats.crit, 100) / 100;
+    if (target["1hp"]) return character.frequency * (1 + crit);
+
+    const main =
+      (1 - crit) * Math.min(hit, hp) +
+      crit * Math.min(hit * critMultiplier(stats), hp);
+    const burnChance =
+      info.ability === "burn" ? ((info.attr0 ?? 0) * burnMultiplier) / 100 : 0;
+    const burnDps =
+      burnChance && hit * MIN_DAMAGE_ROLL < hp
+        ? burnProcDps(
+            hit,
+            stats,
+            target,
+            character.frequency * burnChance,
+            rivals,
+          )
+        : 0;
+    return character.frequency * main + burnDps;
+  };
+
+  return [character.slots.mainhand, ...character.items]
+    .filter(
+      (item) =>
+        item &&
+        item.name !== RANGER_INV_ITEMS.cupid &&
+        !(skipPoucher && item.name === RANGER_INV_ITEMS.poucher) &&
+        G.items[item.name]?.wtype === "bow",
+    )
+    .map((item) => ({ name: item.name, dps: dpsOf(item_info(item)) }))
+    .sort((lhs, rhs) => rhs.dps - lhs.dps)[0]?.name;
+}
+
 function calculateRangerItems(target) {
   const targets = !target ? [] : Array.isArray(target) ? target : [target];
   const feelingLucky = shouldWearLuckGear();
   const feelingWise = shouldWearExpGear();
-  const someTargetCooperative = targets.some((mob) => mob.cooperative);
 
   // Judge splash safety against the radius we *would* have, not the one we have
   // now, or picking up the poucher would immediately make itself unsafe.
@@ -143,64 +200,14 @@ function calculateRangerItems(target) {
 
     if (canSplash) {
       mainhand = chooseBowForSplashing(targets);
-    } else if (someTargetCooperative) {
-      mainhand = RANGER_INV_ITEMS.fireBow;
     } else {
-      const current = character.slots.mainhand;
-      const currentInfo = current ? item_info(current) : { attack: 0 };
-
-      const rangedWeapons = character.items
-        .map((item, slot) => {
-          if (!item) return null;
-
-          const info = item_info(item);
-          if (
-            !["bow", "crossbow"].includes(info.wtype) ||
-            item.name === "cupid" ||
-            // Keep hands off the poucher when the blast would wake a fresh mob
-            (!targetsAreSafeToSplash && item.name === RANGER_INV_ITEMS.poucher)
-          )
-            return null;
-
-          return {
-            slot,
-            name: item.name,
-            info,
-            attackDelta: info.attack - currentInfo.attack,
-            rangeDelta: info.range - (currentInfo.range || 0),
-          };
-        })
-        .filter(Boolean);
-
-      if (current) {
-        const info = item_info(current);
-        if (
-          ["bow", "crossbow"].includes(info.wtype) &&
-          current.name !== "cupid"
-        ) {
-          rangedWeapons.push({
-            slot: "mainhand",
-            name: current.name,
-            info,
-            attackDelta: 0,
-            rangeDelta: 0,
-          });
-        }
-      }
-
-      rangedWeapons.sort((lhs, rhs) => {
-        if (lhs.info.wtype !== rhs.info.wtype) {
-          return lhs.info.wtype === "crossbow" ? 1 : -1;
-        }
-        return (
-          rhs.rangeDelta - lhs.rangeDelta || lhs.attackDelta - rhs.attackDelta
-        );
-      });
-
-      const oneShotWeapon = rangedWeapons.find((weapon) =>
-        canOneShotWithWeapon(weapon.info, targets),
-      );
-      mainhand = oneShotWeapon ? oneShotWeapon.name : RANGER_INV_ITEMS.fireBow;
+      const target =
+        targets.find((mob) => mob.cooperative) ??
+        targets.find((entity) => entity.type === "monster") ??
+        targets[0];
+      mainhand =
+        pickBestBow(target, { skipPoucher: !targetsAreSafeToSplash }) ??
+        RANGER_INV_ITEMS.fireBow;
     }
   }
 

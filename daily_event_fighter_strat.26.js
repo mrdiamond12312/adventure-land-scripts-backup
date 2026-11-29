@@ -11,6 +11,7 @@ const EVENT_FIGHTS = [
   fightSnowman,
   fightAbtesting,
   () => fightSimpleBoss(["pinkgoo", "wabbit"]),
+  fightReindeer,
   // Last: every live boss above outranks the kiss
   takeAnniversaryVisit,
 ];
@@ -762,6 +763,22 @@ async function fightSnowman() {
     grinchInstance ??
       (snowmanInstance?.s?.fullguardx ? beeToAttack : snowmanInstance),
   );
+}
+
+// --- Reindeer Rescue ---
+
+/** Every player hit heals the frozen Reindeer; a full bar pays out by healing share. @returns {Promise<object|undefined>} */
+async function fightReindeer() {
+  if (!server.status.rudolph?.live) return;
+
+  changeToNormalStrategies();
+
+  let reindeer = get_nearest_monster({ type: "rudolph" });
+  if (!reindeer) {
+    await advanceSmartMove(server.status.rudolph);
+    reindeer = get_nearest_monster({ type: "rudolph" });
+  }
+  return engage(reindeer, { isPinned: true });
 }
 
 // --- Witch's Cipher ---

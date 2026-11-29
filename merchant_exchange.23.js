@@ -25,7 +25,7 @@ const EXCHANGE_QUEUE = [
   { name: "weaponbox", quantity: 1 },
   { name: "armorbox", quantity: 1 },
   { name: "mistletoe", quantity: 1, holidayNpc: "mistletoe" },
-  { name: "candycane", quantity: 1, holidayNpc: "santa" },
+  { name: "candycane", quantity: 1, keep: 20, holidayNpc: "santa" },
   { name: "greenenvelope", quantity: 1 },
   { name: "brownenvelope", quantity: 1 },
   { name: "xbox", quantity: 1 },

@@ -27,7 +27,7 @@ function isEnemyPlayer(entity) {
 function isPriestInHealGraceWindow(target) {
   if (isEnemyPlayer(target)) return false;
 
-  if (target && target.type !== "monster") {
+  if (target && (target.type !== "monster" || target.mtype === "rudolph")) {
     priestLastHealGearAt = Date.now();
     return true;
   }

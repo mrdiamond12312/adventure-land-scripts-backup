@@ -224,7 +224,6 @@ function startCosmeticSkillLoops() {
     whileMoving: true,
     canUse: () => {
       if (!hasCosmeticSkill("ikissyou")) return false;
-
       pendingKissTarget = getKissTarget();
       return pendingKissTarget != null;
     },

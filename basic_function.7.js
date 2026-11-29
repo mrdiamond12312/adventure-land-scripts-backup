@@ -44,7 +44,7 @@ const CODE_SLOTS = {
 };
 
 /** Home realm of anyone not listed in HOME_SERVERS */
-const DEFAULT_HOME_SERVER = { serverRegion: "US", serverIdentifier: "I" };
+const DEFAULT_HOME_SERVER = { serverRegion: "US", serverIdentifier: "III" };
 
 /** Per character, the realm it told Bean to call home — Bean's choice is not readable from CODE */
 const HOME_SERVERS = {

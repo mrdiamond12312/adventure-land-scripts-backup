@@ -6,7 +6,7 @@
  * kept visit resumed once they have.
  */
 const DUNGEON_OPENING = {
-  crypt: { autoOpen: 2, ripenLevels: { a3: 7, a2: 5 } },
+  crypt: { autoOpen: 0, ripenLevels: { a3: 7, a2: 5 } },
   spider: { autoOpen: 0 },
   tomb: { autoOpen: 0 },
   darkMage: { autoOpen: 0, needs: { fieldgen0: 10 } },

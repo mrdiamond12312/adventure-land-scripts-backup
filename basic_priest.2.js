@@ -158,6 +158,7 @@ function getNextAction() {
   const mob = isOnTrip()
     ? getEnRouteTarget()
     : refineTarget(fightTarget).attackTarget;
+  if (mob?.mtype === "rudolph") return { skill: "heal", target: mob };
   if (mob && shouldAttack(mob)) return { skill: "attack", target: mob };
 }
 
