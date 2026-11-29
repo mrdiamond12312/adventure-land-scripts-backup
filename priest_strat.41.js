@@ -37,10 +37,7 @@ function isPriestInHealGraceWindow(target) {
 }
 
 function isPriestInDanger() {
-  return (
-    !!character.s.burned ||
-    character.hp < character.max_hp * PRIEST_LUCK_MIN_HP_RATIO
-  );
+  return character.hp < character.max_hp * PRIEST_LUCK_MIN_HP_RATIO;
 }
 
 function isPartyQuickKilling(mob) {
@@ -153,11 +150,6 @@ function calculatePriestItems(target) {
   const fireball = getImminentFireball();
   const luckWanted = !fireball && shouldWearLuckGear();
   const feelingLucky = luckWanted && !isPriestInDanger();
-  /** Burn alone does not stop luck on a fireroamer */
-  const fireroamerLuck =
-    luckWanted &&
-    currentTarget?.mtype === "fireroamer" &&
-    character.hp >= character.max_hp * PRIEST_LUCK_MIN_HP_RATIO;
   const feelingWise =
     !fireball &&
     !isTanking &&
@@ -165,7 +157,7 @@ function calculatePriestItems(target) {
   const { tankGear, statGear, healGear } = getPriestGearPicks(
     fireball,
     isTanking,
-    feelingLucky || fireroamerLuck,
+    feelingLucky,
     feelingWise,
   );
 
