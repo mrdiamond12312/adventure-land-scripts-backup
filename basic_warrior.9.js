@@ -348,7 +348,7 @@ function startSkillLoops() {
 
   runSkillLoop({
     skill: "agitate",
-    canUse: () => shouldAgitatePortalMob() || shouldAgitateBossBack(),
+    canUse: () => shouldAgitateBossBack(),
     cast: () => use_skill("agitate"),
   });
 

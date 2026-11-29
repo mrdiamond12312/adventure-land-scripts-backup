@@ -447,34 +447,6 @@ function getPortalMobToHold() {
   );
 }
 
-/**
- * Whether agitate should grab a portal mob that just dropped its target, before
- * it picks a random player to port to; taunt skips a passive mob with none.
- * Nothing else it would pull may be formidable.
- * @returns {boolean}
- */
-function shouldAgitatePortalMob() {
-  if (is_on_cooldown("agitate") || character.mp < G.skills.agitate.mp)
-    return false;
-
-  const pulled = Object.values(parent.entities).filter(
-    (mob) =>
-      mob.type === "monster" &&
-      mob.target !== character.name &&
-      is_in_range(mob, "agitate") &&
-      isAgitatable(mob),
-  );
-  return (
-    pulled.some((mob) => isPortalMob(mob) && !mob.target) &&
-    !pulled.some(
-      (mob) =>
-        isHandsOffMob(mob) ||
-        MELEE_IGNORE_LIST.includes(mob.mtype) ||
-        calculateDamage(mob, character) > MAX_MOB_DPS,
-    )
-  );
-}
-
 let isStomping = false;
 async function warriorStomp() {
   const monstersInStompRange = Object.values(parent.entities).filter(
