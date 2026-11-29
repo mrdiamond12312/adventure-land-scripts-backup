@@ -125,7 +125,29 @@ function getPriestGearPicks(fireball, isTanking, feelingLucky, feelingWise) {
   return picks;
 }
 
+/** Rudolph never attacks and heals damage it, so wear the most heal per second */
+function pickRudolphGear() {
+  return pickGearByScore(
+    getGearSlots(TANK_GEAR_SKIPPED_SLOT),
+    (projected) => 1 / Math.max(projected.heal * projected.frequency, 1e-9),
+    HEAL_GEAR_SWAP_MIN_GAIN,
+  );
+}
+
 function calculatePriestItems(target) {
+  if (fightTarget?.mtype === "rudolph" && !isEnemyPlayer(target)) {
+    const lucky =
+      fightTarget.hp <= Math.min(fightTarget.max_hp * 0.15, 300000) &&
+      !isPriestInDanger();
+    return {
+      ...PRIEST_DEFAULT_GEAR,
+      ...withItemInfoMemo(() =>
+        lucky ? pickStatGear("luck") : pickRudolphGear(),
+      ),
+      mainhand: "lmace",
+    };
+  }
+
   const currentTarget = get_targeted_monster();
   const isTanking = isAssignedAsTanker();
   const fireball = getImminentFireball();
