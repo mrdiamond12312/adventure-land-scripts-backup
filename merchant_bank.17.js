@@ -143,8 +143,8 @@ const BANK_FLOORS = {
   bank_u: "bank_b",
 };
 
-/** Slots to skip globally: gold, and items24, the personal pack */
-const IGNORE_BANK_SLOTS = ["gold", "items24"];
+/** Bank keys that are not item packs */
+const IGNORE_BANK_SLOTS = ["gold"];
 const IGNORE_RARE_GOLD_THRESHOLD = 20e8;
 
 /** How long a batch of bank calls may take */
@@ -165,10 +165,16 @@ const SALE_MAX_LEVEL = { compound: 1, upgrade: 2 };
 /** Highest level sold per item once the bank is full */
 const PURGE_LEVELS = { frankypants: 2 };
 
-/** Sets sold below PURGE_GEAR_LEVEL once the bank is full, like vendor gear */
-const PURGE_SETS = ["rugged"];
+/** Set -> level its copies are sold below once the bank is full */
+const PURGE_SETS = { rugged: 8, bunny: 8, holidays: 9, wanderers: 8 };
 
-/** Vendor gear and PURGE_SETS are sold below this level */
+/** PURGE_SETS copies never sold: G value at or above `value`, or named in `items` */
+const PURGE_SET_KEEP = {
+  value: 150_000,
+  items: ["candycanesword", "pinkie", "ecape"],
+};
+
+/** Vendor gear is sold below this level once the bank is full */
 const PURGE_GEAR_LEVEL = 8;
 
 /** Copies a line keeps past its keep threshold, tightened until a victim turns up */
@@ -1026,9 +1032,14 @@ function isPurgeable(item) {
     return level <= PURGE_LEVELS[item.name];
 
   const def = G.items[item.name];
-  const isPurgeGear =
-    PURGE_SETS.includes(def.set) || !!findVendorMerchantOf(item.name);
-  return isPurgeGear && level < PURGE_GEAR_LEVEL;
+  const setLevel = PURGE_SETS[def.set];
+  if (setLevel !== undefined)
+    return (
+      level < setLevel &&
+      (def.g ?? 0) < PURGE_SET_KEEP.value &&
+      !PURGE_SET_KEEP.items.includes(item.name)
+    );
+  return !!findVendorMerchantOf(item.name) && level < PURGE_GEAR_LEVEL;
 }
 
 /** @returns {Object<string, { total: number, top: number, byLevel: object }>} */
@@ -1176,6 +1187,10 @@ async function purgeBank() {
       slots.push({ pack, slot, floor });
   });
   slots.sort((lhs, rhs) => lhs.floor.localeCompare(rhs.floor));
+
+  // A full bag gets no retrieve batch, so its own surplus goes first
+  if (character.items.some(shouldSellItem) && (await leaveBankForSale()))
+    await sellMarkedItems(shouldSellItem);
 
   while (slots.length) {
     const batch = slots.splice(0, Math.max(0, character.esize - 1));

@@ -369,10 +369,24 @@ async function craft(item, craftQuantity = 1, place = find_npc("craftsman")) {
   // A computer crafts anywhere but the bank, so a duty only blocks what would move us
   const canCraftInPlace = canUseNpcsRemotely() && !fromBank.length;
 
+  // The server lets a full bag craft when one ingredient stack is used up exactly
+  const freesSlot =
+    !fromBank.length &&
+    !vendorBuy.length &&
+    !targetBuy.length &&
+    G.craft[item].items.some(([quantity, name, level]) =>
+      character.items.some(
+        (owned) =>
+          owned?.name === name &&
+          (owned.level ?? 0) === (level ?? 0) &&
+          (owned.q ?? 1) === quantity,
+      ),
+    );
+
   // The check above is bookkeeping and runs every call; only acting on it waits
   if (
     (isOnDuty() && !canCraftInPlace) ||
-    isInvFull(4) ||
+    (isInvFull(4) && !freesSlot) ||
     character.c.mining ||
     character.c.fishing ||
     requestedQuantity < 1

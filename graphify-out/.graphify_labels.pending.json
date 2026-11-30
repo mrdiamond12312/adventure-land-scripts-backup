@@ -14,6 +14,8 @@
   "49": "getRaceCandidates",
   "50": "merchant_scout.29.js",
   "51": "pickAmuletWithFrenzy",
+  "53": "Per-skill loops (runSkillLoop)",
   "54": "numberOfMonsterAroundTarget",
+  "55": "claimStandSpot",
   "72": "basic_warrior.9.js"
 }

@@ -5644,8 +5644,7 @@ never ran off the list. Now the planner prices that choice like any other, and w
 it still upgrades, or failstacks when that is cheaper. An unlisted item's worth falls back to
 `item_value × 2`. The plain climb cost is no good there: it blows up at rare grades
 (`handofmidas` +9 comes to ~49b), which would push every plan to feed and stack. A line worth more
-gets a `value` in `UPGRADE_CONFIG`. Offering lookups include the personal pack (`items24` on
-`bank_u`), where primlings are kept. Each tick:
+gets a `value` in `UPGRADE_CONFIG`. Offering lookups include every bank pack, where primlings are kept. Each tick:
 
 1. One calculate-only upgrade (same-grade scroll, plus a primling if one is on hand) gives the
    chance; `estimateGraceNum` inverts the model to the grace number, hidden counters included.
@@ -6165,8 +6164,8 @@ we land at the door from the floor above (main's door → `bank` (0, -37), `bank
 
 `bank_u` holds `items24`–`items47`. `DEFAULT_AVOID_MAPS` keeps it out of fighters' paths only, so
 the merchant may also route through it, including its `level2` door. Every store pass now visits
-all three floors, adding a `bank_b` ↔ `bank_u` round trip per bank loop. `items24` stays in
-`IGNORE_BANK_SLOTS` as the personal pack.
+all three floors, adding a `bank_b` ↔ `bank_u` round trip per bank loop. There is no personal pack any more:
+`IGNORE_BANK_SLOTS` is only `gold` (2026-11-30, `items24` was the only free space left).
 
 ## Failstack fodder from the bank (`FAILSTACK_POOL`, merchant_grace.56.js, 2026-11-15)
 
@@ -6361,3 +6360,15 @@ sums their dps against the heal).
   takes the visit out of rotation for that boss; it waits on the others.
 - **caracAL storage is per-process with async IPC sync** (`ipcStorage.js`). Every character
   rewrites the whole `cryptVisits` array from its own copy, so concurrent closes can lose updates.
+
+## Full bag, full bank (2026-11-30)
+
+- **The server crafts into a full bag** when one ingredient stack is used up exactly
+  (`socket.on("craft")`: `quantity == i[0]` sets `space`, skipping `can_add_item`). `craft()` skips
+  its 4-free-slot guard in that case, so the x0–x8 letters turn into an xbox instead of jamming 9 slots.
+- **`purgeBank` sells the bag's own purgeables first.** Its retrieve batch is `esize - 1`, empty
+  with a full bag, so the loop used to break before any sale.
+- **`PURGE_SETS` maps set → level sold below.** `holidays` keeps +9 and up (worth trading); it left
+  `FAILSTACK_POOL`. Merchant gear (mshield, warmscarf) is never purged. `PURGE_SET_KEEP` spares
+  set items with G value ≥ 150k (orboftemporal, jinglebell, ringhs, mearring, sweaterhs → wintercoat)
+  and fighter or farm picks named outright (candycanesword impact swap, pinkie, ecape).

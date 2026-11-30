@@ -19,7 +19,7 @@ const UPGRADE_CONFIG = {
 const FAILSTACK_FODDER = "helmet";
 
 /** Spare leveled copies failed before a helmet is bought: these sets plus vendor gear, `pull` per bank visit */
-const FAILSTACK_POOL = { sets: ["bunny", "holidays", "wanderers"], pull: 3 };
+const FAILSTACK_POOL = { sets: ["bunny", "wanderers"], pull: 3 };
 
 /** Gold kept before any fodder is bought */
 const FAILSTACK_GOLD_FLOOR = 100_000_000;
