@@ -5350,7 +5350,7 @@ Server facts (upstream `server.js`, live `G` 18183):
   `mp_reduction` (capped at 80) then cuts every cast in `consume_mp`, attacks included.
 - `output` scales attack (oxhelmet +1). A hit lands past our `miss`, the target's `avoidance` and,
   for physical hits only (`defense == "armor"`), its `evasion`; mentalburst skips evasion. A dodged hit
-  adds no stack and lights no burn (`rogueLandChance`).
+  adds no stack and lights no burn (`landChance`, now in the core).
 - Already in `projectStatsWith`: dex and int frequency (`int / 1575`), dex attack. Max mp, speed and
   str don't change rogue damage; miss is only on elixirs, and explosion only on quivers.
 - `restore_mp` (gnomecap): chance `attr0`, ×5 on a humanoid but only for skills (attacks pass no
@@ -6372,3 +6372,32 @@ sums their dps against the heal).
   `FAILSTACK_POOL`. Merchant gear (mshield, warmscarf) is never purged. `PURGE_SET_KEEP` spares
   set items with G value ≥ 150k (orboftemporal, jinglebell, ringhs, mearring, sweaterhs → wintercoat)
   and fighter or farm picks named outright (candycanesword impact swap, pinkie, ecape).
+
+## Reindeer rescue and warrior gear by fight model (2026-11-30)
+
+Server facts (`node/logic/reindeer_rescue.js`, `commence_attack` / `complete_attack` in `server.js`):
+
+- **Every player hit on the Reindeer (`rudolph`, any `rescue` mob) is a heal**, from any class and
+  skill: `info.heal = true`, `info.procs = false`. So no crit, critdamage, explosion/blast splash,
+  lifesteal, manasteal, burn/poison/freeze/stun/weave, rogue stack, curse/hex/mark amp or combo.
+  Heal = attack × skill multiplier × 0.9–1.1 × `damage_multiplier((defense − pierce) / 2)`; its armor
+  and resistance are 0, so piercing gives a small bonus (+5% at 100, capped at +32%). That is
+  `healMitigation`. Our `miss` still applies. Any non-heal hit on it is `shielded` (nearby splash
+  does nothing).
+- **Contribution is the hp actually restored** (`points`: `-net`, overheal not counted). The bar is
+  4M, spawns at 8%, drains 0.025%/s, floors at 3%. Full hp issues the cooperative award: drops roll
+  with each player's own `luckm` at that moment, by `points^0.65` share.
+- `isRescueMob` gates this in every class model (mage, rogue, ranger, warrior). `isNearPayout`
+  flips the luck window for a rescue mob to "missing hp ≤ min(15%, 300k)"; the old "hp ≤ 300k" put
+  luck on while it sat frozen, the opposite end of the bar.
+
+**Warrior gear (`warriorFightModel`, `pickWarriorGear`).** Replaces the hand-written picks. Weapons as
+pairs (one-handers with an offhand weapon or empty; two-handers alone), with the class mainhand,
+doublehand and offhand frequency modifiers; then the other slots greedily around the pair. Damage =
+landed hits with crits capped at the target's hp, explosion splash over the cluster, burn procs
+(`burnProcDps`, now in the core). Semi-tank: while mobs hit him, the score adds the hp saved per
+second — the drop in `avgDmgTaken` over the worn gear, plus lifesteal (hit damage × lifesteal%, which
+the server also draws from splash hits) capped at what he loses. Pins: luck/xp over everything but
+the weapons, `xmace` on `STUN_FOCUS_LIST`, `paleclaw` while a cleave lands. The cleave swap is
+unchanged. Dropped: the blaster set, the weak-mob luck set, the crypt-tank pieces, snring/vattire.
+Not modelled: mp (attacks cost him little), cleave and stomp in the dps.

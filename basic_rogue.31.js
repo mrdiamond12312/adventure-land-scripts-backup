@@ -174,7 +174,7 @@ function damagePerMp(skill, target) {
   const cost = castMpCost(G.skills[skill].mp, character, restore, target);
   return (
     (rogueHitDamage(skill, character, target) *
-      rogueLandChance(skill, character, target)) /
+      landChance(skill, character, target)) /
     Math.max(1, cost)
   );
 }

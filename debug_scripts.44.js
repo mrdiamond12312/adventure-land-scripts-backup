@@ -325,8 +325,8 @@ function checkRogueWeapons() {
         const offhand = copies[offName][offName === mainName ? 1 : 0];
         if (
           !offhand ||
-          !fitsRogueHand(mainhand, "mainhand") ||
-          !fitsRogueHand(offhand, "offhand") ||
+          !fitsWeaponHand(mainhand, "mainhand") ||
+          !fitsWeaponHand(offhand, "offhand") ||
           (mainhand.wtype === "stars" && offhand.wtype !== "stars") ||
           (mainhand.ability !== "burn" && offhand.ability !== "burn")
         )

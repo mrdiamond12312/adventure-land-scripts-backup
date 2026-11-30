@@ -26,17 +26,11 @@ var IGNORE = [
   // "pmaceofthedead",
   // "staffofthedead",
   // "swordofthedead",
-  "supermittens",
 
   // "horsecapeg",
   "throwingstars",
   "computer",
   "ancientcomputer",
-
-  // avoid for manually upgrade/compound
-  "northstar",
-  "fury",
-  "starkillers",
 
   // avoid upgrading for selling
   "cape",

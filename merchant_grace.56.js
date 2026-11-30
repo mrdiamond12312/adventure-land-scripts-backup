@@ -13,6 +13,17 @@ const UPGRADE_CONFIG = {
   vattire: { graceFromLevel: 4, value: 4_000_000 },
   vhammer: { graceFromLevel: 4, value: 10_000_000 },
   vdagger: { graceFromLevel: 4, value: 12_000_000 },
+  pouchbow: { graceFromLevel: 9 },
+  ololipop: { graceFromLevel: 9 },
+  daggerofthedead: { graceFromLevel: 7 },
+  bowofthedead: { graceFromLevel: 7 },
+  harbringer: { graceFromLevel: 7 },
+  jinglebell: { graceFromLevel: 0 },
+  supermittens: { graceFromLevel: 4 },
+  mshield: { graceFromLevel: 4 },
+  fury: { graceFromLevel: 0 },
+  starkillers: { graceFromLevel: 0 },
+  northstar: { graceFromLevel: 0 },
 };
 
 /** Vendor item failed on purpose */

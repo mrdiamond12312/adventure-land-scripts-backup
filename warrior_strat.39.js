@@ -4,102 +4,236 @@
 const CLEAVE_ONE_HIT_MULTIPLIER = 0.1;
 
 const STUN_FOCUS_LIST = ["crabxx", "grinch"];
-const WARRIOR_WEAK_MOB_TYPES = ["pinkgoo", "snowman", "wabbit"];
 
-/** @returns {boolean} whether we tank the crypt; as its damage dealer the crypt pieces stay off */
-const isTankingCrypt = () =>
-  character.map === "crypt" && isAssignedAsTanker();
+const WARRIOR_GEAR = {
+  swapMinGain: 0.02,
+  reuseMs: 500,
+  weaponSlots: ["mainhand", "offhand"],
+  weaponSlot: /^(mainhand|offhand)$/,
+  // the impact swap carries it
+  skippedWeapons: ["candycanesword"],
+};
+const warriorGearState = {
+  picks: {},
+  cached: { key: undefined, at: 0, gear: {} },
+};
 
-function getWarriorHelmet(feelingLucky) {
-  if (feelingLucky) return "oxhelmet";
-  if (isTankingCrypt()) return "xhelmet";
-  return "fury";
-}
+const warriorHandModifier = (info, slot) =>
+  slot === "mainhand"
+    ? classWeaponModifier(info).modifier
+    : G.classes[character.ctype].offhand?.[info?.wtype] ?? {};
 
-function getWarriorMainhand(currentTarget, shouldUseBlaster) {
-  if (currentStrategy === usePullStrategies && shouldUseBlaster)
-    return "vhammer";
-  if (currentTarget && STUN_FOCUS_LIST.includes(currentTarget.mtype))
-    return "xmace";
-  return "fireblade";
-}
+/**
+ * Damage per second on `target` with `picks` worn: landed hits with crits capped at its hp,
+ * explosion splash on the mobs around it, and burn procs. On a rescue mob, the heal per second.
+ * shortcut: mp is not modeled, the attack costs the warrior little; add it if he runs dry.
+ * @returns {{dps: number, hitDps: number}} hitDps: the hit damage lifesteal draws on
+ */
+function warriorFightModel(projected, picks, target, worn, context) {
+  const frequencyDelta = WARRIOR_GEAR.weaponSlots.reduce(
+    (sum, slot) =>
+      sum +
+      (warriorHandModifier(handWith(picks, worn, slot), slot).frequency ?? 0) -
+      (warriorHandModifier(worn[slot], slot).frequency ?? 0),
+    0,
+  );
+  const plainFrequency =
+    projected.frequency +
+    (frequencyDelta / 100) * conditionFrequencyScale(character);
+  const land = landChance("attack", projected, target);
+  const hits =
+    (plainFrequency +
+      wornFrenzyFrequency(picks, plainFrequency * land, worn)) *
+    land;
 
-function getWarriorOffhand(shouldUseBlaster, feelingLucky) {
-  const hasA2InCrypt =
-    isTankingCrypt() &&
-    Object.values(parent.entities).some(
-      (mob) => mob.target === character.name && mob.mtype === "a2",
-    );
-
-  if (hasA2InCrypt || feelingLucky) return "mshield";
-  if (currentStrategy === usePullStrategies && shouldUseBlaster)
-    return "ololipop";
-  return "fireblade";
-}
-
-function getWarriorAmulet(feelingLucky, isTanker) {
-  if (feelingLucky) return "spookyamulet";
-  if (Date.now() < paleclawHoldUntil) return "paleclaw";
-
-  const isBeingTargetedByMonster = Object.values(parent.entities)
-    .filter((entity) => entity.type === "monster")
-    .some((mob) => mob.target === character.name);
-
-  if ((isTanker && isBeingTargetedByMonster) || isTankingCrypt())
-    return "snring";
-  return pickAmuletWithFrenzy("stramulet");
-}
-
-function getWarriorChest(feelingLucky, isTanker) {
-  if (feelingLucky) return "cdragon";
-  if (isTankingCrypt() || isTanker) return "vattire";
-  return "vattire";
-}
-
-function calculateWarriorItems() {
-  const currentTarget = get_target();
-  const shouldUseBlaster =
-    numberOfMonsterAroundTarget(currentTarget) >=
-      TARGET_TO_SWITCH_TO_BLASTER_WEAPON && !currentTarget?.["1hp"];
-
-  const feelingLucky = shouldWearLuckGear();
-  const feelingWise = shouldWearExpGear();
-  const isTanker =
-    isAssignedAsTanker() && avgDmgTaken(character, "physical") > 300;
-
-  if (currentTarget && WARRIOR_WEAK_MOB_TYPES.includes(currentTarget.mtype)) {
+  if (isRescueMob(target))
     return {
-      mainhand: "rapier",
-      offhand: undefined,
-      orb: "rabbitsfoot",
-      amulet: "spookyamulet",
-      chest: "cdragon",
-      helmet: "oxhelmet",
-      shoes: "wingedboots",
+      dps: hits * projected.attack * healMitigation(projected, target),
+      hitDps: 0,
     };
-  }
 
-  return {
-    helmet: getWarriorHelmet(feelingLucky),
-    mainhand: getWarriorMainhand(currentTarget, shouldUseBlaster),
-    offhand: getWarriorOffhand(shouldUseBlaster, feelingLucky),
-    amulet: getWarriorAmulet(feelingLucky, isTanker),
-    shoes: "wingedboots",
-    orb: feelingLucky
-      ? "rabbitsfoot"
-      : feelingWise
-      ? "talkingskull"
-      : // : "orbofstr"
-        "cave_loaded_die",
-    chest: getWarriorChest(feelingLucky, isTanker),
-    // pants: isTanker ? "frankypants" : "fallen",
-    pants: "fallen",
-    belt: "strbelt",
-    ring1: currentTarget?.armor > 49 ? "suckerpunch" : "strring",
-    ring2: currentTarget?.armor > 49 ? "suckerpunch" : "strring",
-    earring1: feelingLucky ? "cloverstud" : "cearring",
-    earring2: feelingLucky ? "cloverstud" : "cearring",
+  const crit = Math.min(projected.crit ?? 0, 100) / 100;
+  if (target["1hp"]) return { dps: hits * (1 + crit), hitDps: 0 };
+
+  const hp = target.max_hp ?? target.hp ?? Infinity;
+  const hit = projected.attack * mitigation(projected, target);
+  const main =
+    (1 - crit) * Math.min(hit, hp) +
+    crit * Math.min(hit * critMultiplier(projected), hp);
+
+  // physical hits splash on explosion only; blast is for magical ones
+  const explosion = Object.keys(worn).reduce(
+    (sum, slot) =>
+      sum + ((slot in picks ? picks[slot] : worn[slot])?.explosion ?? 0),
+    0,
+  );
+  const splashed = explosion
+    ? Math.max(0, context.clusterOf(target, explosion / BLAST_DIVISOR) - 1)
+    : 0;
+  const splash = Math.min(
+    (hit *
+      averageCritFactor(projected) *
+      damage_multiplier(target.armor ?? 0) *
+      explosion) /
+      100,
+    hp,
+  );
+
+  const burn = gearAbilityWith(picks, "burn", worn);
+  const burnChance =
+    (burn.attr0 * (G.maps[character.map]?.burn_multiplier ?? 1)) / 100;
+  const burnDps =
+    burnChance && hit * MIN_DAMAGE_ROLL < hp
+      ? burnProcDps(
+          hit,
+          projected,
+          target,
+          hits * burnChance,
+          context.burnRivals,
+        )
+      : 0;
+
+  const hitDps = hits * (main + splashed * splash);
+  return { dps: hitDps + burnDps, hitDps };
+}
+
+/** @returns {{gear: Object, picks: Object}|undefined} best weapon pair, a two-hander with an empty offhand */
+function pickWarriorWeapons(score, fixed, incumbents) {
+  const copies = getGearCopies(WARRIOR_GEAR.weaponSlots);
+  const names = Object.keys(copies).filter(
+    (name) => !WARRIOR_GEAR.skippedWeapons.includes(name),
+  );
+  const mainNames = fixed.mainhand
+    ? [fixed.mainhand]
+    : names.filter((name) => fitsMainhand(copies[name][0]));
+  const offNames = [
+    undefined,
+    ...names.filter((name) => fitsWeaponHand(copies[name][0], "offhand")),
+  ];
+
+  const pairs = [];
+  for (const mainName of mainNames) {
+    const mainhand = copies[mainName]?.[0];
+    if (!mainhand) continue;
+    const doublehand = classWeaponModifier(mainhand).doublehand;
+    for (const offName of doublehand ? [undefined] : offNames) {
+      const offhand =
+        offName === undefined
+          ? {}
+          : copies[offName][offName === mainName ? 1 : 0];
+      if (!offhand) continue;
+      const picks = { mainhand, offhand };
+      pairs.push({
+        gear: { mainhand: mainName, offhand: offName },
+        picks,
+        score: score({ ...character, ...projectStatsWith(picks) }, picks),
+      });
+    }
+  }
+  if (!pairs.length) return undefined;
+
+  pairs.sort((lhs, rhs) => lhs.score - rhs.score);
+  const incumbent = pairs.find(
+    ({ gear }) =>
+      gear.mainhand === incumbents.mainhand &&
+      gear.offhand === incumbents.offhand,
+  );
+  return incumbent &&
+    pairs[0].score >= incumbent.score * (1 - WARRIOR_GEAR.swapMinGain)
+    ? incumbent
+    : pairs[0];
+}
+
+/**
+ * The weapon pair, then the rest of the gear scored around it. While mobs hit him, hp
+ * saved counts like damage dealt: what the defenses block over the worn gear, and the
+ * lifesteal that refills what he loses.
+ * @param {Object<string, string>} fixed - slot → item kept out of the scoring
+ * @returns {Object<string, string>} slot → item
+ */
+function pickWarriorGear(target, fixed) {
+  const worn = getWornGearInfos();
+  const clusters = new Map();
+  const context = {
+    incoming: avgDmgTaken(character),
+    burnRivals: burnRivalRates(target),
+    clusterOf: (mob, radius) => {
+      const key = Math.round(radius);
+      if (!clusters.has(key))
+        clusters.set(key, numberOfMonsterAroundTarget(mob, radius));
+      return clusters.get(key);
+    },
   };
+  const score = (projected, picks) => {
+    const model = warriorFightModel(projected, picks, target, worn, context);
+    let value = model.dps;
+    if (context.incoming > 0) {
+      const incoming = avgDmgTaken(projected);
+      const lifesteal = (model.hitDps * (projected.lifesteal ?? 0)) / 100;
+      value += context.incoming - incoming + Math.min(lifesteal, incoming);
+    }
+    return value > 0 ? 1 / value : Infinity;
+  };
+
+  const fixedInfos = {};
+  const fixedCopies = getGearCopies(getGearSlots());
+  for (const [slot, name] of Object.entries(fixed))
+    fixedInfos[slot] = fixedCopies[name]?.shift();
+
+  // Worn luck/xp gear is no incumbent: it was put on for another mode
+  const incumbents = {
+    ...Object.fromEntries(
+      getGearSlots().map((slot) => [
+        slot,
+        worn[slot]?.luck > 0 || worn[slot]?.xp > 0
+          ? undefined
+          : character.slots[slot]?.name,
+      ]),
+    ),
+    ...warriorGearState.picks,
+  };
+  const weapons = pickWarriorWeapons(score, fixed, incumbents);
+  const rest = pickGearByScore(
+    getGearSlots(WARRIOR_GEAR.weaponSlot).filter((slot) => !(slot in fixed)),
+    score,
+    WARRIOR_GEAR.swapMinGain,
+    incumbents,
+    { ...fixedInfos, ...weapons?.picks },
+  );
+
+  const gear = { ...rest, ...weapons?.gear };
+  warriorGearState.picks = { ...warriorGearState.picks, ...gear };
+  return { ...gear, ...fixed };
+}
+
+/** Scored gear; luck/xp gear on top but the weapons; xmace on stun bosses, paleclaw while a cleave lands */
+function calculateWarriorItems() {
+  const target = get_target();
+  const lucky = shouldWearLuckGear();
+  const wise = !lucky && shouldWearExpGear();
+  const stun = STUN_FOCUS_LIST.includes(target?.mtype);
+  const paleclaw = Date.now() < paleclawHoldUntil;
+
+  const now = Date.now();
+  const key = [target?.id, lucky, wise, stun, paleclaw].join();
+  const { cached } = warriorGearState;
+  if (cached.key === key && now - cached.at <= WARRIOR_GEAR.reuseMs)
+    return { ...cached.gear };
+
+  const gear = withItemInfoMemo(() => {
+    const fixed = {
+      ...(lucky ? pickStatGear("luck") : wise ? pickStatGear("xp") : {}),
+      ...(paleclaw && { amulet: "paleclaw" }),
+    };
+    for (const slot of WARRIOR_GEAR.weaponSlots) delete fixed[slot];
+    if (stun) fixed.mainhand = "xmace";
+
+    return target?.type === "monster"
+      ? pickWarriorGear(target, fixed)
+      : { ...warriorGearState.picks, ...fixed };
+  });
+  warriorGearState.cached = { key, at: now, gear };
+  return { ...gear };
 }
 
 /**

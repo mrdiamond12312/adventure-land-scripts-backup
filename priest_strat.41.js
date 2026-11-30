@@ -133,9 +133,7 @@ function pickRudolphGear() {
 
 function calculatePriestItems(target) {
   if (fightTarget?.mtype === "rudolph" && !isEnemyPlayer(target)) {
-    const lucky =
-      fightTarget.hp <= Math.min(fightTarget.max_hp * 0.15, 300000) &&
-      !isPriestInDanger();
+    const lucky = isNearPayout(fightTarget) && !isPriestInDanger();
     return {
       ...PRIEST_DEFAULT_GEAR,
       ...withItemInfoMemo(() =>

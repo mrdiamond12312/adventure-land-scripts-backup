@@ -116,7 +116,7 @@ function equipRangerItems(target) {
  * @returns {string|undefined}
  */
 function pickBestBow(target, { skipPoucher = false } = {}) {
-  const takesProcs = !G.monsters[target.mtype]?.rescue;
+  const takesProcs = !isRescueMob(target);
   const rivals = takesProcs ? burnRivalRates(target) : undefined;
   const worn = character.slots.mainhand
     ? item_info(character.slots.mainhand)
@@ -125,8 +125,9 @@ function pickBestBow(target, { skipPoucher = false } = {}) {
   const burnMultiplier = G.maps[character.map]?.burn_multiplier ?? 1;
 
   const dpsOf = (info) => {
+    if (!takesProcs)
+      return effectiveAttackWith(info) * healMitigation(character, target);
     const hit = effectiveAttackWith(info) * mitigation(character, target);
-    if (!takesProcs) return hit;
 
     const withBow = (stat) =>
       (character[stat] ?? 0) + (info[stat] ?? 0) - (worn[stat] ?? 0);

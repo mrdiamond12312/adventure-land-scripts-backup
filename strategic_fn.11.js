@@ -415,6 +415,12 @@ function isWeakMob(mob, multiplier = 1) {
 const EQUIP_IGNORE_MOBS = ["nerfedmummy"];
 
 /** @returns {boolean} whether a mob about to die on us has its own drop table to luck */
+/** @returns {boolean} near its drop roll: close to death, or a rescue mob close to full hp */
+function isNearPayout(mob) {
+  const left = isRescueMob(mob) ? mob.max_hp - mob.hp : mob.hp;
+  return left <= Math.min(mob.max_hp * 0.15, 300000);
+}
+
 function shouldWearLuckGear() {
   return Object.values(parent.entities).some(
     (mob) =>
@@ -425,7 +431,7 @@ function shouldWearLuckGear() {
       !mob.dead &&
       mob.hp > 0 &&
       (mob.target === character.name || mob.cooperative) &&
-      (mob.hp <= Math.min(mob.max_hp * 0.15, 300000) ||
+      (isNearPayout(mob) ||
         mob.max_hp < calculateDamage(character, mob, false) * 2),
   );
 }
@@ -681,6 +687,109 @@ const critMultiplier = (stats) => 2 + (stats.critdamage ?? 0) / 100;
 
 const averageCritFactor = (stats) =>
   1 + (Math.min(stats.crit ?? 0, 100) / 100) * (critMultiplier(stats) - 1);
+
+/** @returns {boolean} every player hit heals it: no crit, proc, splash, stack or damage amp lands */
+const isRescueMob = (mob) => !!G.monsters[mob?.mtype]?.rescue;
+
+/** @returns {number} chance a hit lands: our miss, the target's avoidance, and its evasion on physical hits */
+function landChance(skill, stats, target) {
+  const def = G.monsters[target.mtype] ?? {};
+  const isPhysical =
+    (G.skills[skill].damage_type ?? damageTypeOf(stats)) === "physical";
+  return (
+    (1 - Math.max(0, stats.miss ?? 0) / 100) *
+    (1 - (target.avoidance ?? def.avoidance ?? 0) / 100) *
+    (isPhysical ? 1 - (target.evasion ?? def.evasion ?? 0) / 100 : 1)
+  );
+}
+
+/** @returns {boolean} whether this class can hold the weapon in that hand */
+function fitsWeaponHand(info, slot) {
+  if (info.type !== "weapon") return false;
+  if (info.class && !info.class.includes(character.ctype)) return false;
+  return info.wtype in (G.classes[character.ctype][slot] ?? {});
+}
+
+const BURN_PROC_JUMP_MS = 500;
+let burnRivals = {
+  id: undefined,
+  since: 0,
+  procs: 0,
+  outsiderProcs: 0,
+  owner: undefined,
+  endsAt: 0,
+};
+
+/** @returns {{holdSeconds: number, refreshEverySeconds: number}} others' burn proc rates */
+function burnRivalRates(target) {
+  const now = Date.now();
+  if (burnRivals.id !== target.id)
+    burnRivals = {
+      id: target.id,
+      since: now,
+      procs: 0,
+      outsiderProcs: 0,
+      owner: undefined,
+      endsAt: 0,
+    };
+
+  const burn = target.s?.burned;
+  if (burn && burn.f !== character.name) {
+    const endsAt = now + (burn.ms ?? 0);
+    if (
+      burnRivals.owner &&
+      (burn.f !== burnRivals.owner ||
+        endsAt > burnRivals.endsAt + BURN_PROC_JUMP_MS)
+    ) {
+      burnRivals.procs++;
+      if (!isOwnedCharacter(burn.f)) burnRivals.outsiderProcs++;
+    }
+    burnRivals.owner = burn.f;
+    burnRivals.endsAt = endsAt;
+  }
+
+  const watchedSeconds = (now - burnRivals.since) / 1000;
+  return {
+    holdSeconds: burnRivals.outsiderProcs
+      ? Math.min(BURN_SECONDS, watchedSeconds / burnRivals.outsiderProcs)
+      : BURN_SECONDS,
+    refreshEverySeconds: burnRivals.procs
+      ? watchedSeconds / burnRivals.procs
+      : Infinity,
+  };
+}
+
+/**
+ * @param {number} hit - damage before crit
+ * @param {Object} stats - projected stats
+ * @param {Object} target
+ * @param {number} procsPerSecond
+ * @param {{holdSeconds: number, refreshEverySeconds: number}} rivals
+ * @returns {number} burn damage per second his procs earn
+ */
+function burnProcDps(hit, stats, target, procsPerSecond, rivals) {
+  const carryOver = (1 - (target.firesistance ?? 0) / 100) / 3;
+  const coverage = 1 - Math.exp(-BURN_SECONDS * procsPerSecond);
+  const steady = (hit * averageCritFactor(stats)) / (1 - carryOver * coverage);
+  const burn = target.s?.burned;
+  const old = burn?.intensity ?? 0;
+
+  if (!burn || (burn.f === character.name && old <= steady))
+    return steady * BURN_DPS_PER_INTENSITY * coverage;
+
+  const crit = Math.min(stats.crit ?? 0, 100) / 100;
+  const raisedBy = (roll) => Math.max(old, carryOver * old + roll);
+  const raised =
+    (1 - crit) * raisedBy(hit) + crit * raisedBy(hit * critMultiplier(stats));
+  const secondsLeft = (burn.ms ?? 0) / 1000;
+  const lapseChance = Math.exp(-secondsLeft / rivals.refreshEverySeconds);
+  const earnedSeconds =
+    target.cooperative && !isOwnedCharacter(burn.f)
+      ? raised * rivals.holdSeconds
+      : (raised - old) * BURN_SECONDS +
+        old * Math.max(0, BURN_SECONDS - secondsLeft) * lapseChance;
+  return (earnedSeconds * BURN_DPS_PER_INTENSITY * coverage) / BURN_SECONDS;
+}
 
 /** @returns {number} chance a cast refunds mp, per server consume_mp (no target for attacks) */
 function restoreMpChance(restore, target) {

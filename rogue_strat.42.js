@@ -19,22 +19,17 @@ function rogueHitDamage(
   } = {},
 ) {
   const info = G.skills[skill];
+  if (isRescueMob(target))
+    return (
+      stats.attack *
+      (info.damage_multiplier ?? 1) *
+      roll *
+      healMitigation(stats, target)
+    );
   const critScale = info.procs ? crit ?? averageCritFactor(stats) : 1;
   return (
     (stats.attack * (info.damage_multiplier ?? 1) * critScale * roll + stack) *
     mitigation(stats, target, { damageType: info.damage_type })
-  );
-}
-
-/** @returns {number} chance a hit lands: our miss, the target's avoidance, and its evasion on physical hits */
-function rogueLandChance(skill, stats, target) {
-  const def = G.monsters[target.mtype] ?? {};
-  const isPhysical =
-    (G.skills[skill].damage_type ?? damageTypeOf(stats)) === "physical";
-  return (
-    (1 - Math.max(0, stats.miss ?? 0) / 100) *
-    (1 - (target.avoidance ?? def.avoidance ?? 0) / 100) *
-    (isPhysical ? 1 - (target.evasion ?? def.evasion ?? 0) / 100 : 1)
   );
 }
 
@@ -47,12 +42,6 @@ const STACK_HORIZON_S = 30;
 const ROGUE_SKIPPED_WEAPONS = ["candycanesword"];
 const ROGUE_WEAPON_SLOTS = ["mainhand", "offhand"];
 const ROGUE_WEAPON_SLOT = /^(mainhand|offhand)$/;
-
-function fitsRogueHand(info, slot) {
-  if (info.type !== "weapon") return false;
-  if (info.class && !info.class.includes(character.ctype)) return false;
-  return info.wtype in (G.classes[character.ctype][slot] ?? {});
-}
 
 const followUpFor = (mainhand) =>
   ["quickstab", "quickpunch"].find(
@@ -72,7 +61,7 @@ function rogueFightModel(projected, picks, target, worn) {
     plainFrequency +
     wornFrenzyFrequency(
       picks,
-      plainFrequency * rogueLandChance("attack", projected, target),
+      plainFrequency * landChance("attack", projected, target),
       worn,
     );
   const restore = gearAbilityWith(picks, "restore_mp", worn);
@@ -104,7 +93,7 @@ function rogueFightModel(projected, picks, target, worn) {
       hit: rogueHitDamage(skill, projected, target),
       landed:
         rogueHitDamage(skill, projected, target) *
-        rogueLandChance(skill, projected, target),
+        landChance(skill, projected, target),
       cost: castMpCost(G.skills[skill].mp, projected, restore, target),
     }))
     .sort((lhs, rhs) => rhs.landed / rhs.cost - lhs.landed / lhs.cost);
@@ -119,7 +108,7 @@ function rogueFightModel(projected, picks, target, worn) {
   const landed = Object.fromEntries(
     Object.keys(rates).map((skill) => [
       skill,
-      rates[skill] * rogueLandChance(skill, projected, target),
+      rates[skill] * landChance(skill, projected, target),
     ]),
   );
 
@@ -146,8 +135,9 @@ function rogueFightModel(projected, picks, target, worn) {
   );
 
   const burn = gearAbilityWith(picks, "burn", worn);
-  const burnChance =
-    (burn.attr0 * (G.maps[character.map]?.burn_multiplier ?? 1)) / 100;
+  const burnChance = isRescueMob(target)
+    ? 0
+    : (burn.attr0 * (G.maps[character.map]?.burn_multiplier ?? 1)) / 100;
   const procRate = Object.keys(landed)
     .filter((skill) => G.skills[skill].procs)
     .reduce((sum, skill) => sum + landed[skill], 0);
@@ -199,10 +189,10 @@ function pickRogueWeapons(score, needsBurn, incumbents, starsHandicap = 0) {
   const pairs = [];
   for (const mainName of names) {
     const mainhand = copies[mainName][0];
-    if (!fitsRogueHand(mainhand, "mainhand")) continue;
+    if (!fitsWeaponHand(mainhand, "mainhand")) continue;
     for (const offName of names) {
       const offhand = copies[offName][offName === mainName ? 1 : 0];
-      if (!offhand || !fitsRogueHand(offhand, "offhand")) continue;
+      if (!offhand || !fitsWeaponHand(offhand, "offhand")) continue;
       if (mainhand.wtype === "stars" && offhand.wtype !== "stars") continue;
       if (needsBurn && mainhand.ability !== "burn" && offhand.ability !== "burn")
         continue;

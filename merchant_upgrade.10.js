@@ -7,18 +7,23 @@ if (parent.caracAL) {
 }
 
 const KEEP_THRESHOLD = {
-  firestars: 8,
+  firestars: 6,
   harbringer: 6,
   oozingterror: 6,
   pouchbow: 4,
   daggerofthedead: 6,
-  bowofthedead: 8,
-  froststaff: 8,
+  bowofthedead: 4,
+  froststaff: 4,
   frankypants: 6,
   gphelmet: 4,
   ololipop: 6,
   glolipop: 6,
   fallen: 16,
+
+  //xmas
+  wbookhs: 6,
+  mshield: 5,
+  supermittens: 6,
 
   // crypt
   cearrings: 6,
@@ -31,11 +36,10 @@ const KEEP_THRESHOLD = {
   cloverstud: 6,
   handofmidas: 7,
 
-  // lifted later
-  fury: 32,
-  starkillers: 32,
-  northstar: 10,
-  orboftemporal: 9,
+  fury: 8,
+  starkillers: 8,
+  northstar: 5,
+  orboftemporal: 6,
   t2quiver: 16,
 
   helmet: 3,

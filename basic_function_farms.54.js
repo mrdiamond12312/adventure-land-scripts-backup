@@ -52,7 +52,7 @@ const FARMS = {
     at: { x: 156, y: -982 },
     mobs: ["ent", "fireroamer", "gscorpion", "mechagnome"],
     tanker: PRIEST,
-    warriorHeld: ["ent"],
+    warriorHeld: ["ent", "mechagnome"],
   },
   mole: {
     map: "tunnel",
