@@ -1,7 +1,7 @@
 # Graph Report - adventure-land-scripts-backup  (2026-11-30)
 
 ## Corpus Check
-- 67 files · ~194,492 words
+- 67 files · ~194,538 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 392,176 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fc7978c3`
+- Built from commit: `4e60190f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -97,8 +97,8 @@
   REFERENCE.md → basic_function_events.53.js
 - `One impact swap for every class on slot leases (maybeImpactSwap)` --references--> `maybeImpactSwap()`  [EXTRACTED]
   REFERENCE.md → strategic_fn.11.js
-- `Handing a seasonal boss to leeches (getBaitedBoss)` --references--> `getBaitedBoss()`  [EXTRACTED]
-  REFERENCE.md → strategic_fn.11.js
+- `Warp vest (useWarp)` --references--> `useWarp()`  [EXTRACTED]
+  REFERENCE.md → merchant_gear.43.js
 - `Tanking priest scores gear by heal time (pickTankGear)` --references--> `pickTankGear()`  [EXTRACTED]
   REFERENCE.md → strategic_fn.11.js
 
@@ -332,7 +332,7 @@ Cohesion: 0.15
 Nodes (15): calculateDamage(), getEnRouteTarget(), hasCourageFor(), hasSlowingAbility(), hasWatchoutAbility(), hpot1Regen(), isBaitHeld(), isDyingToOurShot() (+7 more)
 
 ## Knowledge Gaps
-- **8 isolated node(s):** `Leader sends party invites (partyMems[0])`, `Server hopping for bosses`, `aldata.earthiverse.ca`, `Ranger cupid party healing`, `Per-skill loops (runSkillLoop canUse/cast/whileMoving)` (+3 more)
+- **8 isolated node(s):** `adventureland_mongodb server repo`, `graphify usage rules`, `Leader sends party invites (partyMems[0])`, `Server hopping for bosses`, `aldata.earthiverse.ca` (+3 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 374 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -340,13 +340,13 @@ Nodes (15): calculateDamage(), getEnRouteTarget(), hasCourageFor(), hasSlowingAb
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `The crypt run is judged, not listed (crypt_fighter_strat.16.js)` connect `dungeon_fighter_strat.57.js` to `Crypt Fight`, `Daily Event Bosses`, `basic_warrior.9.js`, `Dungeon Strat Chain`, `Kiting & Targeting`, `basic_function_trips.46.js`?**
-  _High betweenness centrality (0.106) - this node is a cross-community bridge._
-- **What connects `Leader sends party invites (partyMems[0])`, `Server hopping for bosses`, `aldata.earthiverse.ca` to the rest of the system?**
+  _High betweenness centrality (0.135) - this node is a cross-community bridge._
+- **What connects `adventureland_mongodb server repo`, `graphify usage rules`, `Leader sends party invites (partyMems[0])` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Merchant Bank Storage` be split into smaller, more focused modules?**
   _Cohesion score 0.05981012658227848 - nodes in this community are weakly interconnected._
 - **Why does `Native town() settles on landing (useTownWithRetry)` connect `strategic_smart_move.21.js` to `Merchant Home & Stand`?**
-  _High betweenness centrality (0.095) - this node is a cross-community bridge._
+  _High betweenness centrality (0.094) - this node is a cross-community bridge._
 - **Should `dungeon_fighter_strat.57.js` be split into smaller, more focused modules?**
   _Cohesion score 0.05927405927405927 - nodes in this community are weakly interconnected._
 - **Should `Combat Calc & Roles` be split into smaller, more focused modules?**

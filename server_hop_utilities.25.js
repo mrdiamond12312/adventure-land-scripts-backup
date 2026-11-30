@@ -527,10 +527,11 @@ function isReachableRealm(candidate, type) {
   const ping = realmData?.pings[realmOf(candidate)];
   return (
     !ignored.includes(realmOf(candidate)) &&
-    // a socket owner waits for a settled ping, except for the realm it is on; other characters have no pings
+    // a socket owner waits for a settled ping, except on the realm it is on; other characters have no pings
     (!realmData ||
-      realmOf(candidate) === getCurrentServer() ||
-      ping <= MAX_REALM_PING_MS) &&
+      (ping === undefined
+        ? realmOf(candidate) === getCurrentServer()
+        : ping <= MAX_REALM_PING_MS)) &&
     candidate.serverIdentifier !== "PVP" &&
     HOP_REGIONS.includes(candidate.serverRegion)
   );

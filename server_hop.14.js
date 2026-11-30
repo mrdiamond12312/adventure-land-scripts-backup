@@ -453,6 +453,10 @@ function steerSplitParty(target, isWitchRoundHere) {
 
   const here = { serverRegion: server.region, serverIdentifier: server.id };
   const planRealm = { serverRegion: plan.region, serverIdentifier: plan.id };
+  const rejoin = () =>
+    isReachableRealm(planRealm)
+      ? hopAloneTo(planRealm, "rejoining the party")
+      : pointPartyAt(here, "the party's realm is out of reach");
   if (target && isOnCurrentRealm(target))
     return pointPartyAt(here, "nothing left for the fighters elsewhere");
 
@@ -460,7 +464,7 @@ function steerSplitParty(target, isWitchRoundHere) {
     if (!isWitchRoundHere)
       return isAtHomeServer()
         ? pointPartyAt(here, "nothing left for the fighters elsewhere")
-        : hopAloneTo(planRealm, "rejoining the party");
+        : rejoin();
 
     const rest = isAtHomeServer() ? here : HOME_SERVER;
     return realmOf(rest) === plan.realm
@@ -474,7 +478,7 @@ function steerSplitParty(target, isWitchRoundHere) {
   }
   if (realmOf(target) !== plan.realm) return;
 
-  return hopAloneTo(planRealm, "rejoining the party");
+  return rejoin();
 }
 
 /**
@@ -559,7 +563,11 @@ function logHopDecision(rule, { action, target, reason }) {
   if (key === lastHopLog) return;
 
   lastHopLog = key;
-  console.warn(`[hop] ${key} — ${reason}`);
+  const realm = target ? realmOf(target) : getCurrentServer();
+  const ping = getRealmData()?.pings[realm];
+  console.warn(
+    `[hop] ${key} — ${reason} (${realm} ping ${ping === undefined ? "?" : Math.round(ping) + "ms"})`,
+  );
 }
 
 /** Carries out the tick's winning decision */
