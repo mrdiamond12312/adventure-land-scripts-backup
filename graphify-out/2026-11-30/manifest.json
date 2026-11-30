@@ -324,15 +324,15 @@
     "semantic_hash": ""
   },
   "server_hop.14.js": {
-    "mtime": 1795854724.782748,
-    "seen": 1795854729.2370355,
-    "ast_hash": "07525159e3a7cc6c8da0d1f56d923fed",
+    "mtime": 1796053979.7316053,
+    "seen": 1796053986.7907722,
+    "ast_hash": "e1ba221076bd7e9c2c1a5393c7bba380",
     "semantic_hash": ""
   },
   "server_hop_utilities.25.js": {
-    "mtime": 1795854724.781746,
-    "seen": 1795854729.2370355,
-    "ast_hash": "05c130ffb6c319cd14240cdac7b4d941",
+    "mtime": 1796053979.466091,
+    "seen": 1796053986.7907722,
+    "ast_hash": "46fafb6b6d7cc75d02ce85405b7bd9b4",
     "semantic_hash": ""
   },
   "sort_inv.6.js": {
@@ -378,9 +378,9 @@
     "semantic_hash": "5a53cb511171135d5538814730a1ff02"
   },
   "warrior_strat.39.js": {
-    "mtime": 1796053655.5393972,
-    "seen": 1796053685.6570818,
-    "ast_hash": "d19814829ff892712c3b8200c72d820c",
+    "mtime": 1796053762.9951787,
+    "seen": 1796053770.624511,
+    "ast_hash": "66d7e7a09e2834e7d2f4549f4b12eb7a",
     "semantic_hash": ""
   },
   "CLAUDE.md": {

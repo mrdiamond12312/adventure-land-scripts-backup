@@ -30,9 +30,9 @@ const REALM_PINGS_LS_KEY = "realmPings";
 /** Saved ping history older than this is dropped at load */
 const REALM_PING_KEEP_MS = 10 * 60_000;
 
-/** Pings kept per realm (~40 min at one per server_info); the hop check averages the latest REALM_PING_WINDOW */
+/** Pings kept per realm (~40 min at one per server_info); the hop check takes their median once REALM_PING_MIN_SAMPLES are in */
 const REALM_PING_HISTORY = 100;
-const REALM_PING_WINDOW = 5;
+const REALM_PING_MIN_SAMPLES = 5;
 
 /** Retry cadence while get_servers() is still empty */
 const REALM_INIT_RETRY_MS = 15000;
@@ -60,7 +60,7 @@ class ServerRealmData {
     this.sockets = {};
     /** @type {Object<string, number[]>} last REALM_PING_HISTORY round trips per realm, ms, one per status push */
     this.pingSamples = {};
-    /** @type {Object<string, number>} average of the latest REALM_PING_WINDOW samples per realm, ms, set once that many are in */
+    /** @type {Object<string, number>} median of the kept samples per realm, ms, set once REALM_PING_MIN_SAMPLES are in */
     this.pings = {};
     for (const [key, { samples, at }] of Object.entries(
       readStore(REALM_PINGS_LS_KEY),
@@ -72,9 +72,9 @@ class ServerRealmData {
   /** @param {string} key @param {number[]} samples oldest first */
   _setPings(key, samples) {
     this.pingSamples[key] = samples.slice(-REALM_PING_HISTORY);
-    const recent = samples.slice(-REALM_PING_WINDOW);
-    if (recent.length === REALM_PING_WINDOW)
-      this.pings[key] = recent.reduce((a, b) => a + b) / recent.length;
+    const sorted = [...this.pingSamples[key]].sort((a, b) => a - b);
+    if (sorted.length >= REALM_PING_MIN_SAMPLES)
+      this.pings[key] = sorted[sorted.length >> 1];
   }
 
   /** Opens one unauthenticated socket per realm: `welcome` once, then `server_info` every ~24s */
@@ -280,6 +280,23 @@ function getRealmData() {
   if (!realmDataCache && shouldOwnRealmSockets())
     realmDataCache = new ServerRealmData();
   return realmDataCache;
+}
+
+/**
+ * Drops kept ping history, in memory and saved, so the median restarts from fresh samples.
+ * @param {string} [realm] e.g. "ASIAI"; every realm when omitted
+ */
+function flushRealmPings(realm) {
+  const store = readStore(REALM_PINGS_LS_KEY);
+  for (const key of realm ? [realm] : Object.keys(store)) delete store[key];
+  set(REALM_PINGS_LS_KEY, store);
+  if (!realmDataCache) return;
+  for (const key of realm
+    ? [realm]
+    : Object.keys(realmDataCache.pingSamples)) {
+    delete realmDataCache.pingSamples[key];
+    delete realmDataCache.pings[key];
+  }
 }
 
 // --- Home realm reads ---

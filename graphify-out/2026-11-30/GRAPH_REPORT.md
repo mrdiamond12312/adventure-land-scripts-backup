@@ -1,7 +1,7 @@
 # Graph Report - adventure-land-scripts-backup  (2026-11-30)
 
 ## Corpus Check
-- 67 files · ~194,408 words
+- 67 files · ~194,422 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
@@ -96,25 +96,25 @@
 ## God Nodes (most connected - your core abstractions)
 1. `StrategicSmartMove` - 32 edges
 2. `useCryptStrategy()` - 27 edges
-3. `getImpactSwapIns()` - 17 edges
-4. `runBankStoreRoutine()` - 17 edges
+3. `runBankStoreRoutine()` - 17 edges
+4. `getImpactSwapIns()` - 17 edges
 5. `fightCaveRun()` - 17 edges
-6. `calculateDamage()` - 16 edges
-7. `caveLog()` - 16 edges
-8. `item_info()` - 15 edges
-9. `maybeImpactSwap()` - 15 edges
+6. `caveLog()` - 16 edges
+7. `calculateDamage()` - 16 edges
+8. `maybeImpactSwap()` - 15 edges
+9. `item_info()` - 15 edges
 10. `planGraceStep()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Lantern shield's shelter as a swap-in skill (useShelter)` --references--> `useShelter()`  [EXTRACTED]
   REFERENCE.md → strategic_fn.11.js
-- `Tanking priest scores gear by heal time (pickTankGear)` --references--> `pickTankGear()`  [EXTRACTED]
-  REFERENCE.md → strategic_fn.11.js
-- `Per-tick gear selection from whole inventory` --references--> `equipBatch()`  [EXTRACTED]
-  README.md → strategic_fn.11.js
+- `Witch's Cipher gathering (getWitchGatherPlan)` --references--> `getWitchGatherPlan()`  [EXTRACTED]
+  REFERENCE.md → basic_function_events.53.js
 - `One impact swap for every class on slot leases (maybeImpactSwap)` --references--> `maybeImpactSwap()`  [EXTRACTED]
   REFERENCE.md → strategic_fn.11.js
 - `Handing a seasonal boss to leeches (getBaitedBoss)` --references--> `getBaitedBoss()`  [EXTRACTED]
+  REFERENCE.md → strategic_fn.11.js
+- `Tanking priest scores gear by heal time (pickTankGear)` --references--> `pickTankGear()`  [EXTRACTED]
   REFERENCE.md → strategic_fn.11.js
 
 ## Import Cycles
@@ -395,7 +395,7 @@ Cohesion: 0.40
 Nodes (5): getAlliedNames(), getCavePartyInView(), getMyCharacters(), isCaveMobAwake(), isMonsterEngaged()
 
 ## Knowledge Gaps
-- **8 isolated node(s):** `adventureland_mongodb server repo`, `graphify usage rules`, `Leader sends party invites (partyMems[0])`, `Server hopping for bosses`, `aldata.earthiverse.ca` (+3 more)
+- **8 isolated node(s):** `Leader sends party invites (partyMems[0])`, `Server hopping for bosses`, `aldata.earthiverse.ca`, `Ranger cupid party healing`, `Per-skill loops (runSkillLoop canUse/cast/whileMoving)` (+3 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 373 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -403,16 +403,16 @@ Nodes (5): getAlliedNames(), getCavePartyInView(), getMyCharacters(), isCaveMobA
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `The crypt run is judged, not listed (crypt_fighter_strat.16.js)` connect `Dungeon Strat Chain` to `Crypt Fight`, `Daily Event Bosses`, `basic_warrior.9.js`, `Kiting & Targeting`, `basic_function_trips.46.js`?**
-  _High betweenness centrality (0.110) - this node is a cross-community bridge._
-- **What connects `adventureland_mongodb server repo`, `graphify usage rules`, `Leader sends party invites (partyMems[0])` to the rest of the system?**
+  _High betweenness centrality (0.113) - this node is a cross-community bridge._
+- **What connects `Leader sends party invites (partyMems[0])`, `Server hopping for bosses`, `aldata.earthiverse.ca` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Merchant Bank Storage` be split into smaller, more focused modules?**
   _Cohesion score 0.05981012658227848 - nodes in this community are weakly interconnected._
 - **Why does `Native town() settles on landing (useTownWithRetry)` connect `Same-map walking corner to corner (getTautPath)` to `Merchant Home & Stand`?**
-  _High betweenness centrality (0.101) - this node is a cross-community bridge._
+  _High betweenness centrality (0.099) - this node is a cross-community bridge._
 - **Should `dungeon_fighter_strat.57.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09885057471264368 - nodes in this community are weakly interconnected._
 - **Why does `Town fallback walks inside the trip (walkOnMap)` connect `Same-map walking corner to corner (getTautPath)` to `strategic_smart_move.21.js`?**
-  _High betweenness centrality (0.101) - this node is a cross-community bridge._
+  _High betweenness centrality (0.098) - this node is a cross-community bridge._
 - **Should `Combat Calc & Roles` be split into smaller, more focused modules?**
   _Cohesion score 0.03912363067292645 - nodes in this community are weakly interconnected._
