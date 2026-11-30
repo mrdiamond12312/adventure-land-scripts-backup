@@ -30,7 +30,7 @@ const REALM_PINGS_LS_KEY = "realmPings";
 /** Saved ping history older than this is dropped at load */
 const REALM_PING_KEEP_MS = 10 * 60_000;
 
-/** Pings kept per realm (~40 min at one per server_info); the hop check takes their median once REALM_PING_MIN_SAMPLES are in */
+/** Pings kept per realm (~40 min at one per server_info); the hop check takes their 75th percentile once REALM_PING_MIN_SAMPLES are in */
 const REALM_PING_HISTORY = 100;
 const REALM_PING_MIN_SAMPLES = 5;
 
@@ -60,7 +60,7 @@ class ServerRealmData {
     this.sockets = {};
     /** @type {Object<string, number[]>} last REALM_PING_HISTORY round trips per realm, ms, one per status push */
     this.pingSamples = {};
-    /** @type {Object<string, number>} median of the kept samples per realm, ms, set once REALM_PING_MIN_SAMPLES are in */
+    /** @type {Object<string, number>} 75th percentile of the kept samples per realm, ms, set once REALM_PING_MIN_SAMPLES are in */
     this.pings = {};
     for (const [key, { samples, at }] of Object.entries(
       readStore(REALM_PINGS_LS_KEY),
@@ -74,7 +74,7 @@ class ServerRealmData {
     this.pingSamples[key] = samples.slice(-REALM_PING_HISTORY);
     const sorted = [...this.pingSamples[key]].sort((a, b) => a - b);
     if (sorted.length >= REALM_PING_MIN_SAMPLES)
-      this.pings[key] = sorted[sorted.length >> 1];
+      this.pings[key] = sorted[Math.floor(sorted.length * 0.75)];
   }
 
   /** Opens one unauthenticated socket per realm: `welcome` once, then `server_info` every ~24s */
@@ -283,7 +283,7 @@ function getRealmData() {
 }
 
 /**
- * Drops kept ping history, in memory and saved, so the median restarts from fresh samples.
+ * Drops kept ping history, in memory and saved, so the percentile restarts from fresh samples.
  * @param {string} [realm] e.g. "ASIAI"; every realm when omitted
  */
 function flushRealmPings(realm) {
