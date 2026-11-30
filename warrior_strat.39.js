@@ -167,7 +167,8 @@ function pickWarriorGear(target, fixed) {
   const score = (projected, picks) => {
     const model = warriorFightModel(projected, picks, target, worn, context);
     let value = model.dps;
-    if (context.incoming > 0) {
+    // a 1hp target's dps counts hits, not hp: hp saved would outweigh them
+    if (context.incoming > 0 && !target["1hp"]) {
       const incoming = avgDmgTaken(projected);
       const lifesteal = (model.hitDps * (projected.lifesteal ?? 0)) / 100;
       value += context.incoming - incoming + Math.min(lifesteal, incoming);

@@ -6397,7 +6397,9 @@ doublehand and offhand frequency modifiers; then the other slots greedily around
 landed hits with crits capped at the target's hp, explosion splash over the cluster, burn procs
 (`burnProcDps`, now in the core). Semi-tank: while mobs hit him, the score adds the hp saved per
 second — the drop in `avgDmgTaken` over the worn gear, plus lifesteal (hit damage × lifesteal%, which
-the server also draws from splash hits) capped at what he loses. Pins: luck/xp over everything but
+the server also draws from splash hits) capped at what he loses. Not on a `1hp` target (2026-12-01):
+its dps is hits per second (~2–3), so a few hp/s of armor beat rapier's +60 frequency and he wore
+the basher on snowman. Pins: luck/xp over everything but
 the weapons, `xmace` on `STUN_FOCUS_LIST`, `paleclaw` while a cleave lands. The cleave swap is
 unchanged. Dropped: the blaster set, the weak-mob luck set, the crypt-tank pieces, snring/vattire.
 Not modelled: mp (attacks cost him little), cleave and stomp in the dps.
