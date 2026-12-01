@@ -6403,3 +6403,12 @@ the basher on snowman. Pins: luck/xp over everything but
 the weapons, `xmace` on `STUN_FOCUS_LIST`, `paleclaw` while a cleave lands. The cleave swap is
 unchanged. Dropped: the blaster set, the weak-mob luck set, the crypt-tank pieces, snring/vattire.
 Not modelled: mp (attacks cost him little), cleave and stomp in the dps.
+
+## A bank pack's array ends at its last item; banking strips `v` and `m` (2026-12-01)
+
+A newly opened pack is created as `[]` and grows only as far as its last item, so `items24` came
+back with 4 entries and its 38 free slots counted as none: `bank_u` looked full and a marked
+`gem1` stayed in the bag. `forEachBankSlot` walks `BANK_PACK_SIZE` (42, the server's `str` bound)
+and treats the missing tail as empty. The server's bank `swap` also deletes `v` (pvp mark) and `m`
+from the copy it stores, so a marked bag stack merges into an existing bank stack
+(`isStackMergeable` no longer checks them).

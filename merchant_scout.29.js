@@ -70,22 +70,22 @@ const MINI_BOSSES_TO_SCOUT = {
     ],
     useTeleportation: false,
   },
-  goldenbot: {
-    spotsToCheck: [{ map: "uhills", x: 328, y: -271 }],
-    useTeleportation: true,
-  },
-  mimic: {
-    spotsToCheck: getMonsterSpawns("kobold"),
-    useTeleportation: true,
-  },
-  paledino: {
-    spotsToCheck: getMonsterSpawns("odino"),
-    useTeleportation: true,
-  },
-  manyeye: {
-    spotsToCheck: getMonsterSpawns("oneeye"),
-    useTeleportation: true,
-  },
+  // goldenbot: {
+  //   spotsToCheck: [{ map: "uhills", x: 328, y: -271 }],
+  //   useTeleportation: true,
+  // },
+  // mimic: {
+  //   spotsToCheck: getMonsterSpawns("kobold"),
+  //   useTeleportation: true,
+  // },
+  // paledino: {
+  //   spotsToCheck: getMonsterSpawns("odino"),
+  //   useTeleportation: true,
+  // },
+  // manyeye: {
+  //   spotsToCheck: getMonsterSpawns("oneeye"),
+  //   useTeleportation: true,
+  // },
 };
 
 const SCOUT_CONFIG = {
