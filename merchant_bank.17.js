@@ -137,6 +137,9 @@ const BANK_FLOORS = {
   bank_u: "bank_b",
 };
 
+/** Slots in every bank pack */
+const BANK_PACK_SIZE = 42;
+
 /** Bank keys that are not item packs */
 const IGNORE_BANK_SLOTS = ["gold"];
 const IGNORE_RARE_GOLD_THRESHOLD = 20e8;
@@ -319,7 +322,9 @@ function forEachBankSlot(visit, { floor, includePersonal = false } = {}) {
     const packFloor = getFloorOfPack(pack);
     if (floor && packFloor !== floor) continue;
 
-    bankCache[pack].forEach((item, slot) => visit(item, pack, slot, packFloor));
+    // A pack's array stops at its last item; the tail up to 42 is empty slots
+    for (let slot = 0; slot < BANK_PACK_SIZE; slot++)
+      visit(bankCache[pack][slot] ?? null, pack, slot, packFloor);
   }
 }
 
@@ -525,10 +530,10 @@ function getMaxStack(itemName) {
   return maxStack === true ? 9999 : maxStack || 0;
 }
 
-/** @returns {boolean} whether this stack can take more of its item */
+/** @returns {boolean} whether this stack can take more of its item; banking strips v and m */
 function isStackMergeable(item) {
   const hasTitle = item.p && !G.titles?.[item.p]?.stackable;
-  return !item.l && !hasTitle && !item.b && !item.v && !item.data && !item.m;
+  return !item.l && !hasTitle && !item.b && !item.data;
 }
 
 /**
@@ -587,7 +592,6 @@ function pickStorableIndices(indices, capacity) {
   for (const index of indices) {
     const item = character.items[index];
     const quantity = item.q ?? 1;
-    // A marked stack merges with nothing, so it only ever takes an empty slot
     const rooms = isStackMergeable(item)
       ? capacity.stackRoom[item.name] ?? []
       : [];
