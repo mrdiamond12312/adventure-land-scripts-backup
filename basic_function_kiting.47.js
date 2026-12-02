@@ -347,7 +347,10 @@ let isDragWaiting = false;
 async function dragToSpot(target, spot, boss) {
   if (distance(spot, character) <= 100) return withFixedSpot(target, spot);
 
-  const isTrailing = () => !!boss && distance(character, boss) > DRAG_LEASH;
+  const startMap = character.map;
+  // A door leaves the boss entity behind; a portal boss ports after us anyway
+  const isTrailing = () =>
+    !!boss && character.map === startMap && distance(character, boss) > DRAG_LEASH;
   if (isTrailing()) isDragWaiting = true;
   else if (!boss || distance(character, boss) <= DRAG_CLOSE)
     isDragWaiting = false;

@@ -1,7 +1,7 @@
 # Graph Report - adventure-land-scripts-backup  (2026-12-03)
 
 ## Corpus Check
-- 67 files · ~196,182 words
+- 67 files · ~196,205 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 392,176 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0a9628a9`
+- Built from commit: `4ac10499`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -339,13 +339,13 @@ Nodes (19): calculateDamage(), getEnRouteTarget(), getPenaltyBudgetMs(), hasCour
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `The crypt run is judged, not listed (crypt_fighter_strat.16.js)` connect `dungeon_fighter_strat.57.js` to `Crypt Fight`, `Daily Event Bosses`, `basic_warrior.9.js`, `basic_function_trips.46.js`, `Kiting & Targeting`, `Fighter targeting chain (selectFightTarget order)`?**
-  _High betweenness centrality (0.107) - this node is a cross-community bridge._
+  _High betweenness centrality (0.106) - this node is a cross-community bridge._
 - **What connects `Leader sends party invites (partyMems[0])`, `Per-skill loops (runSkillLoop canUse/cast/whileMoving)`, `Server hopping for bosses` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Merchant Bank Storage` be split into smaller, more focused modules?**
   _Cohesion score 0.058115025594700394 - nodes in this community are weakly interconnected._
-- **Why does `Native town() settles on landing (useTownWithRetry)` connect `strategic_smart_move.21.js` to `Merchant Home & Stand`?**
-  _High betweenness centrality (0.099) - this node is a cross-community bridge._
+- **Why does `kaansoral/adventureland_mongodb server source` connect `basic_function_trips.46.js` to `dungeon_fighter_strat.57.js`, `Upgrade Grace Planning`, `server_hop.14.js`, `merchant_frenzinesss.100.js`?**
+  _High betweenness centrality (0.087) - this node is a cross-community bridge._
 - **Should `dungeon_fighter_strat.57.js` be split into smaller, more focused modules?**
   _Cohesion score 0.05927405927405927 - nodes in this community are weakly interconnected._
 - **Should `Combat Calc & Roles` be split into smaller, more focused modules?**
