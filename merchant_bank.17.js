@@ -674,6 +674,17 @@ async function retrieveMerchantGear() {
   );
 }
 
+const MERCHANT_ELIXIR = "bunnyelixir";
+
+/** Drinks MERCHANT_ELIXIR when the elixir slot is empty, from the bag or else the bank floor we stand on */
+async function drinkMerchantElixir() {
+  if (character.slots.elixir?.name) return;
+  if (locate_item(MERCHANT_ELIXIR) === -1)
+    await retrieveBankItem(MERCHANT_ELIXIR, 0, { travel: false });
+  const slot = locate_item(MERCHANT_ELIXIR);
+  if (slot !== -1) await consume(slot);
+}
+
 /**
  * Inventory indices holding the copies of each merchant-gear item we keep: the
  * bag copies among the highest `count` of worn and bag together, worn first on
@@ -1625,6 +1636,7 @@ async function bankLoop() {
 
       retrieveMaxItemsLevel();
       await retrieveMerchantGear();
+      await drinkMerchantElixir();
       pulled = await retrievedBankItemToUpgrade();
       delay = 60_000;
       return;
@@ -1638,6 +1650,7 @@ async function bankLoop() {
 
     retrieveMaxItemsLevel();
     await retrieveMerchantGear();
+    await drinkMerchantElixir();
     pulled = await retrievedBankItemToUpgrade();
   } catch (e) {
     console.warn("bank loop error:", e);

@@ -242,6 +242,17 @@ function startCosmeticSkillLoops() {
       !is_on_cooldown("drop_egg"),
     cast: () => use_skill("drop_egg"),
   });
+
+  for (const skill of ["hearts_single", "sinisterlaugh"]) {
+    runSkillLoop({
+      skill,
+      floorMs: 1000,
+      whileMoving: true,
+      canUse: () =>
+        hasCosmeticSkill(skill) && character.mp >= (G.skills[skill].mp ?? 0),
+      cast: () => use_skill(skill),
+    });
+  }
 }
 
 function sleep(delay) {
