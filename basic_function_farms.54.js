@@ -49,7 +49,8 @@ const FARMS = {
   },
   fireroamer: {
     map: "desertland",
-    at: { x: 156, y: -982 },
+    // at: { x: 156, y: -982 },
+    between: ["fireroamer"],
     mobs: ["ent", "fireroamer", "gscorpion", "mechagnome"],
     tanker: PRIEST,
     warriorHeld: ["ent", "mechagnome"],

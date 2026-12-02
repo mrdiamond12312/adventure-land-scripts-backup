@@ -193,7 +193,7 @@ function tendParty(target) {
 const CURSE_HP_THRESHOLD = 15_000;
 
 /** Share of max mp below which the zapper stops */
-const ZAP_MIN_MP_RATIO = 0.6;
+const ZAP_MIN_MP_RATIO = 0.5;
 /** Zaps within which an aggroed mob counts as ours to finish */
 const ZAP_KILL_HITS = 2;
 
