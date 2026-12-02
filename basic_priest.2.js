@@ -121,9 +121,7 @@ function refineTarget(target) {
       rank: growthKillRank(mob),
       overkill: overkillRank(mob),
     }))
-    .sort(
-      (lhs, rhs) => lhs.rank - rhs.rank || lhs.overkill - rhs.overkill,
-    );
+    .sort((lhs, rhs) => lhs.rank - rhs.rank || lhs.overkill - rhs.overkill);
   if (best) noteGrowthOptions(best.rank);
 
   return { focus, attackTarget: best?.mob };
@@ -203,7 +201,8 @@ const ZAP_KILL_HITS = 2;
 function isZapKillable(mob) {
   const { damage, damage_type: damageType } = G.skills["zapperzap"];
   return (
-    mob.hp <= ZAP_KILL_HITS * damage * mitigation(character, mob, { damageType })
+    mob.hp <=
+    ZAP_KILL_HITS * damage * mitigation(character, mob, { damageType })
   );
 }
 
@@ -323,11 +322,7 @@ function getAbsorbTarget() {
   );
   for (const memberId of vulnerableMems) {
     const member = get_entity(memberId);
-    if (
-      member &&
-      is_in_range(member, "absorb") &&
-      canAbsorbInDungeon(member)
-    ) {
+    if (member && is_in_range(member, "absorb") && canAbsorbInDungeon(member)) {
       // The warrior's held mobs alone don't count: he taunts them back after the absorb
       const hasAggro = Object.values(parent.entities).some(
         (e) =>
@@ -479,7 +474,7 @@ function getZapTarget() {
     })[0];
 
   if (!targetToZap) return null;
-  const mpThreshold = isTanker ? (targetToZap.target ? 0.75 : 0.6) : 0.6;
+  const mpThreshold = isTanker ? (targetToZap.target ? 0.75 : 0.5) : 0.5;
   return mpPct > mpThreshold ? targetToZap : null;
 }
 
