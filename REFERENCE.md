@@ -3904,6 +3904,15 @@ mummies all hit physical, so the warrior), and `resolveKiteTarget` stops anchori
 warrior's regular taunt rules skip cooperative mobs, so as tanker `getTauntTarget` takes a drag boss
 off whichever ally holds it (`getDragBossOnAlly`).
 
+The grinch route (2026-12-03) has a moving spot (`getSpot: getGrinchKaneSpot`; read through
+`getDragSpot`): a point inside a main-map spawn, slid from the spawn's center toward Kane until it
+is within `KANE_SPAWN_RANGE` (200) of him. A spawn whose point would land outside its own rectangle
+doesn't count. The point nearest Kane wins. The kite around it then stays in his 320px luck aura
+without parking on him. It only exists while we, the grinch and Kane (in sight or a fresh sighting)
+are all on main. If no spawn reaches, there is no spot. With no spot, the route counts as absent
+everywhere: no forced priest tanker, no take-back, no ally taunt. So the grinch fights where it
+stands, as before.
+
 The drag walks in legs like the cave escort (`CAVE_ESCORT_LEASH`/`CAVE_ESCORT_CLOSE`): a
 `stopWatcher` cancels the walk once the boss trails by more than `DRAG_LEASH` (200), and the walk
 only resumes once it is back within `DRAG_CLOSE` (80) (`isDragWaiting`). The boss follows aggro, not

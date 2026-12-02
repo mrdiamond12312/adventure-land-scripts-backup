@@ -3,7 +3,7 @@
 // Cleave rolls 0.1 to 0.9 of the weapon's damage per hit — this is the floor
 const CLEAVE_ONE_HIT_MULTIPLIER = 0.1;
 
-const STUN_FOCUS_LIST = ["crabxx", "grinch"];
+const STUN_FOCUS_LIST = ["crabxx"];
 
 const WARRIOR_GEAR = {
   swapMinGain: 0.02,

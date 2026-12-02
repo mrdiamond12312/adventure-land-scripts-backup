@@ -734,11 +734,11 @@ function getBossThief(boss, route) {
 function getStolenDragBoss() {
   if (!isAssignedAsTanker()) return;
 
-  for (const bossType of Object.keys(BOSS_DRAG_ROUTES)) {
-    if (!server.status[bossType]?.live) continue;
+  for (const [bossType, route] of Object.entries(BOSS_DRAG_ROUTES)) {
+    if (!server.status[bossType]?.live || !getDragSpot(route)) continue;
 
     const boss = get_nearest_monster({ type: bossType });
-    const thief = boss && getBossThief(boss, BOSS_DRAG_ROUTES[bossType]);
+    const thief = boss && getBossThief(boss, route);
     if (thief && isCoopFriendly(thief, boss)) return { boss, thief };
   }
 }

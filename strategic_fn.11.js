@@ -2611,6 +2611,7 @@ function assignRoles() {
 
   if (
     server.status[dragRoute?.[0]]?.live &&
+    getDragSpot(dragRoute[1]) &&
     partyMems.includes(PRIEST) &&
     !isDragReleased(dragRoute)
   ) {

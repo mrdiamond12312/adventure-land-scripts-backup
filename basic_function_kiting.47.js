@@ -191,7 +191,40 @@ const BOSS_DRAG_ROUTES = {
     mtypes: ["mrgreen", "greenjr"],
     releaseAtSpot: true,
   },
+  grinch: { getSpot: getGrinchKaneSpot, mtypes: ["grinch"] },
 };
+
+/** How far the drag spot may be from Kane for the kite around it to stay in his 320px luck aura */
+const KANE_SPAWN_RANGE = 200;
+
+/**
+ * @returns {Object|undefined} a point inside a main spawn, as near its center as KANE_SPAWN_RANGE
+ *   from Kane allows; the one nearest Kane, while we, the grinch and Kane are all on main
+ */
+function getGrinchKaneSpot() {
+  if (character.map !== "main" || server.status.grinch?.map !== "main") return;
+  const kane = getRoamingNpcSpot("$Kane");
+  if (kane?.map !== "main") return;
+
+  return G.maps.main.monsters
+    .flatMap((spawn) => spawn.boundaries ?? [["main", ...spawn.boundary]])
+    .filter(([map]) => map === "main")
+    .map(([, x1, y1, x2, y2]) => {
+      const center = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
+      const t = Math.max(0, 1 - KANE_SPAWN_RANGE / (distance(center, kane) || 1));
+      const x = center.x + (kane.x - center.x) * t;
+      const y = center.y + (kane.y - center.y) * t;
+      const isInside = x >= Math.min(x1, x2) && x <= Math.max(x1, x2) && y >= Math.min(y1, y2) && y <= Math.max(y1, y2);
+      return isInside && { map: "main", x, y };
+    })
+    .filter(Boolean)
+    .sort((lhs, rhs) => distance(lhs, kane) - distance(rhs, kane))[0];
+}
+
+/** @returns {Object|undefined} where the route drags its boss right now */
+function getDragSpot(route) {
+  return route.getSpot ? route.getSpot() : route.spot;
+}
 
 /** How close to its spot a dragged boss counts as arrived */
 const DRAG_ARRIVAL_DISTANCE = 75;
@@ -221,7 +254,8 @@ function isDragWanted(route) {
 /** @returns {Object|undefined} a dragged boss in view held by one of our allies, not us */
 function getDragBossOnAlly() {
   const allies = getAlliedNames();
-  for (const bossType of Object.keys(BOSS_DRAG_ROUTES)) {
+  for (const [bossType, route] of Object.entries(BOSS_DRAG_ROUTES)) {
+    if (!getDragSpot(route)) continue;
     const boss = get_nearest_monster({ type: bossType });
     if (boss && boss.target !== character.name && allies.has(boss.target))
       return boss;
@@ -334,7 +368,8 @@ async function resolveKiteTarget(target) {
     return dragToSpot(target, dungeonDrag, get_entity(target.id));
 
   const dragRoute = isAssignedAsTanker() && getBossDragRoute(target);
-  if (dragRoute && !isDragReleased(dragRoute)) {
+  const dragSpot = dragRoute && getDragSpot(dragRoute[1]);
+  if (dragSpot && !isDragReleased(dragRoute)) {
     const [bossType, route] = dragRoute;
     const boss = get_nearest_monster({ type: bossType });
 
@@ -356,7 +391,7 @@ async function resolveKiteTarget(target) {
       !isBaited &&
       isDragWanted(route)
     )
-      return dragToSpot(target, route.spot, boss);
+      return dragToSpot(target, dragSpot, boss);
   }
 
   if (character.ctype !== "merchant" && isCrabxxMob(target)) {
