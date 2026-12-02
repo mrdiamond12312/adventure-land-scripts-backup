@@ -1,7 +1,7 @@
 # Graph Report - adventure-land-scripts-backup  (2026-12-03)
 
 ## Corpus Check
-- 67 files · ~195,759 words
+- 67 files · ~195,977 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
@@ -80,25 +80,25 @@
 ## God Nodes (most connected - your core abstractions)
 1. `StrategicSmartMove` - 34 edges
 2. `useCryptStrategy()` - 27 edges
-3. `getImpactSwapIns()` - 17 edges
-4. `runBankStoreRoutine()` - 17 edges
-5. `fightCaveRun()` - 17 edges
-6. `calculateDamage()` - 16 edges
-7. `caveLog()` - 16 edges
-8. `item_info()` - 15 edges
-9. `maybeImpactSwap()` - 15 edges
+3. `runBankStoreRoutine()` - 17 edges
+4. `fightCaveRun()` - 17 edges
+5. `getImpactSwapIns()` - 17 edges
+6. `caveLog()` - 16 edges
+7. `calculateDamage()` - 16 edges
+8. `maybeImpactSwap()` - 15 edges
+9. `item_info()` - 15 edges
 10. `hitAndRun()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Lantern shield's shelter as a swap-in skill (useShelter)` --references--> `useShelter()`  [EXTRACTED]
   REFERENCE.md → strategic_fn.11.js
-- `Tanking priest scores gear by heal time (pickTankGear)` --references--> `pickTankGear()`  [EXTRACTED]
-  REFERENCE.md → strategic_fn.11.js
-- `Per-tick gear selection from whole inventory` --references--> `equipBatch()`  [EXTRACTED]
-  README.md → strategic_fn.11.js
-- `Equip batching vs penalty_cd (equipBatch)` --references--> `equipBatch()`  [EXTRACTED]
-  REFERENCE.md → strategic_fn.11.js
-- `One impact swap for every class on slot leases (maybeImpactSwap)` --references--> `maybeImpactSwap()`  [EXTRACTED]
+- `Witch's Cipher gathering (getWitchGatherPlan)` --references--> `getWitchGatherPlan()`  [EXTRACTED]
+  REFERENCE.md → basic_function_events.53.js
+- `Per-skill loops (runSkillLoop canUse/cast/whileMoving)` --references--> `runSkillLoop()`  [EXTRACTED]
+  README.md → basic_function_loop.45.js
+- `Per-skill loops (runSkillLoop)` --references--> `runSkillLoop()`  [EXTRACTED]
+  REFERENCE.md → basic_function_loop.45.js
+- `Handing a seasonal boss to leeches (getBaitedBoss)` --references--> `getBaitedBoss()`  [EXTRACTED]
   REFERENCE.md → strategic_fn.11.js
 
 ## Import Cycles
@@ -331,21 +331,21 @@ Cohesion: 0.12
 Nodes (19): calculateDamage(), getEnRouteTarget(), getPenaltyBudgetMs(), hasCourageFor(), hasSlowingAbility(), hasWatchoutAbility(), hpot1Regen(), isBaitHeld() (+11 more)
 
 ## Knowledge Gaps
-- **8 isolated node(s):** `adventureland_mongodb server repo`, `graphify usage rules`, `Leader sends party invites (partyMems[0])`, `Server hopping for bosses`, `aldata.earthiverse.ca` (+3 more)
+- **8 isolated node(s):** `Leader sends party invites (partyMems[0])`, `Per-skill loops (runSkillLoop canUse/cast/whileMoving)`, `Server hopping for bosses`, `aldata.earthiverse.ca`, `adventureland_mongodb server repo` (+3 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 374 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Native town() settles on landing (useTownWithRetry)` connect `strategic_smart_move.21.js` to `Merchant Home & Stand`?**
-  _High betweenness centrality (0.116) - this node is a cross-community bridge._
-- **What connects `adventureland_mongodb server repo`, `graphify usage rules`, `Leader sends party invites (partyMems[0])` to the rest of the system?**
+- **Why does `The crypt run is judged, not listed (crypt_fighter_strat.16.js)` connect `dungeon_fighter_strat.57.js` to `Crypt Fight`, `Daily Event Bosses`, `basic_warrior.9.js`, `basic_function_trips.46.js`, `Kiting & Targeting`, `Fighter targeting chain (selectFightTarget order)`?**
+  _High betweenness centrality (0.115) - this node is a cross-community bridge._
+- **What connects `Leader sends party invites (partyMems[0])`, `Per-skill loops (runSkillLoop canUse/cast/whileMoving)`, `Server hopping for bosses` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Merchant Bank Storage` be split into smaller, more focused modules?**
   _Cohesion score 0.058115025594700394 - nodes in this community are weakly interconnected._
-- **Why does `The crypt run is judged, not listed (crypt_fighter_strat.16.js)` connect `dungeon_fighter_strat.57.js` to `Crypt Fight`, `Daily Event Bosses`, `basic_warrior.9.js`, `basic_function_trips.46.js`, `Kiting & Targeting`, `Fighter targeting chain (selectFightTarget order)`?**
-  _High betweenness centrality (0.113) - this node is a cross-community bridge._
+- **Why does `Native town() settles on landing (useTownWithRetry)` connect `strategic_smart_move.21.js` to `Merchant Home & Stand`?**
+  _High betweenness centrality (0.093) - this node is a cross-community bridge._
 - **Should `dungeon_fighter_strat.57.js` be split into smaller, more focused modules?**
   _Cohesion score 0.05927405927405927 - nodes in this community are weakly interconnected._
 - **Should `Combat Calc & Roles` be split into smaller, more focused modules?**

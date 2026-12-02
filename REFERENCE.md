@@ -3908,8 +3908,18 @@ The grinch route (2026-12-03) has a moving spot (`getSpot: getGrinchKaneSpot`; r
 `getDragSpot`): a point inside a main-map spawn, slid from the spawn's center toward Kane until it
 is within `KANE_SPAWN_RANGE` (200) of him. A spawn whose point would land outside its own rectangle
 doesn't count. The point nearest Kane wins. The kite around it then stays in his 320px luck aura
-without parking on him. It only exists while we, the grinch and Kane (in sight or a fresh sighting)
-are all on main. If no spawn reaches, there is no spot. With no spot, the route counts as absent
+without parking on him. It exists while Kane is known on main (in sight or a fresh sighting) and
+we are on `main` or `cave`, or more than 3 strangers' rogues are in view on any map
+(`GRINCH_KANE_DRAG`). If no spawn reaches, there is no spot.
+
+Off main the drag walks the grinch out of the map. Checked in node/server.js: his only move ability
+is `portal`, and `port_monster` sends him only to his own target, landing at `target.x - 8`. That
+happens through `stop_pursuit` without `force`: past the ~557px chase leash, `cant_move`,
+`player_gone` (his target left the instance) or anger. So once the priest takes a door, he follows
+it to main, and the strangers left in the cave lose him. Scare is useless here: it calls
+`stop_pursuit` with `force: true`, which drops him in place with no port. With `rage: 0` he then
+sits until the next hit, and that hit takes him. `getPortalMobToHold` skips a grinch already on
+`TANKER`, so the warrior's taunt doesn't pull him off the dragging priest. With no spot, the route counts as absent
 everywhere: no forced priest tanker, no take-back, no ally taunt. So the grinch fights where it
 stands, as before.
 

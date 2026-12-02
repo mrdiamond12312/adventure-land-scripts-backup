@@ -577,6 +577,7 @@ function getPortalMobToHold() {
       isPortalMob(mob) &&
       !!mob.target &&
       mob.target !== character.name &&
+      mob.target !== TANKER &&
       isAgitatable(mob) &&
       is_in_range(mob, "taunt"),
   );

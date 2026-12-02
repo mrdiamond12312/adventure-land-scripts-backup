@@ -1,17 +1,17 @@
 # Graph Report - adventure-land-scripts-backup  (2026-12-03)
 
 ## Corpus Check
-- 67 files · ~195,977 words
+- 67 files · ~196,182 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
 ## Summary
-- 1737 nodes · 3433 edges · 69 communities (54 shown, 15 thin omitted)
+- 1739 nodes · 3436 edges · 69 communities (54 shown, 15 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 139 edges (avg confidence: 0.83)
 - Token cost: 392,176 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `49b53482`
+- Built from commit: `0a9628a9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -163,8 +163,8 @@ Cohesion: 0.10
 Nodes (37): bankRequests, compoundHoldSince, countPrimlings(), estimateGraceNum(), FAILSTACK_POOL, findFodderSlot(), getBaseUpgradeChance(), getClimbCost() (+29 more)
 
 ### Community 12 - "Kiting & Targeting"
-Cohesion: 0.09
-Nodes (37): advanceOrbitAngle(), applyMicroRotation(), arrivedDragBossIds, BOSS_DRAG_ROUTES, canStackWith(), dragToSpot(), faceTarget(), getBossDragRoute() (+29 more)
+Cohesion: 0.08
+Nodes (40): advanceOrbitAngle(), applyMicroRotation(), arrivedDragBossIds, BOSS_DRAG_ROUTES, canStackWith(), countStrangerRogues(), dragToSpot(), faceTarget() (+32 more)
 
 ### Community 13 - "merchant_exchange.23.js"
 Cohesion: 0.24
@@ -339,13 +339,13 @@ Nodes (19): calculateDamage(), getEnRouteTarget(), getPenaltyBudgetMs(), hasCour
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `The crypt run is judged, not listed (crypt_fighter_strat.16.js)` connect `dungeon_fighter_strat.57.js` to `Crypt Fight`, `Daily Event Bosses`, `basic_warrior.9.js`, `basic_function_trips.46.js`, `Kiting & Targeting`, `Fighter targeting chain (selectFightTarget order)`?**
-  _High betweenness centrality (0.115) - this node is a cross-community bridge._
+  _High betweenness centrality (0.107) - this node is a cross-community bridge._
 - **What connects `Leader sends party invites (partyMems[0])`, `Per-skill loops (runSkillLoop canUse/cast/whileMoving)`, `Server hopping for bosses` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Merchant Bank Storage` be split into smaller, more focused modules?**
   _Cohesion score 0.058115025594700394 - nodes in this community are weakly interconnected._
 - **Why does `Native town() settles on landing (useTownWithRetry)` connect `strategic_smart_move.21.js` to `Merchant Home & Stand`?**
-  _High betweenness centrality (0.093) - this node is a cross-community bridge._
+  _High betweenness centrality (0.099) - this node is a cross-community bridge._
 - **Should `dungeon_fighter_strat.57.js` be split into smaller, more focused modules?**
   _Cohesion score 0.05927405927405927 - nodes in this community are weakly interconnected._
 - **Should `Combat Calc & Roles` be split into smaller, more focused modules?**
