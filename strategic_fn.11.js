@@ -1575,6 +1575,22 @@ async function equipBatch(suggestedItems, options = {}) {
 }
 
 /**
+ * Penalty_cd we can spend before the next attack comes off cooldown.
+ * @param {number} [reservedPenaltyMs] - already promised to lease holders
+ * @returns {number}
+ */
+function getPenaltyBudgetMs(reservedPenaltyMs = 0) {
+  const attackPeriod = 1000 / character.frequency;
+  const msToNextAttack = ms_to_next_skill("attack");
+  const timeToNextAttack =
+    msToNextAttack > 0 ? msToNextAttack : isShotPending() ? 0 : attackPeriod;
+  const currentPenalty =
+    (character.s.penalty_cd?.ms ?? 0) + unansweredPenaltyMs;
+  const equipLatency = Math.min(character.ping / 2, 100);
+  return timeToNextAttack - currentPenalty - equipLatency - reservedPenaltyMs;
+}
+
+/**
  * Fires off the equips a suggestion asks for, within the penalty_cd budget.
  * @param {Object} suggestedItems - slot -> item name
  * @param {Object} options - resolved equipBatch options
@@ -1585,16 +1601,8 @@ function buildEquipPromises(suggestedItems, options) {
   const promises = [];
   const currentBooster = findInvBooster();
 
-  // Budget of penalty_cd we can spend before the next attack comes off cooldown
   const attackPeriod = 1000 / character.frequency;
-  const msToNextAttack = ms_to_next_skill("attack");
-  const timeToNextAttack =
-    msToNextAttack > 0 ? msToNextAttack : isShotPending() ? 0 : attackPeriod;
-  const currentPenalty =
-    (character.s.penalty_cd?.ms ?? 0) + unansweredPenaltyMs;
-  const equipLatency = Math.min(character.ping / 2, 100);
-  let penaltyBudget =
-    timeToNextAttack - currentPenalty - equipLatency - reservedPenaltyMs;
+  let penaltyBudget = getPenaltyBudgetMs(reservedPenaltyMs);
 
   let targetBooster = null;
   if ((!isLooting || !preventPenaltizeNextAttack) && currentBooster) {

@@ -60,6 +60,7 @@ const STORE_ABLE = [
 ];
 
 const SALE_ABLE = [
+  "snowball", // above SALE_KEEP
   // "smoke",
   "vgloves",
   "mcape",
@@ -129,6 +130,9 @@ const SALE_ABLE = [
 // ---------------------------------------------------------------------------
 // Config
 // ---------------------------------------------------------------------------
+
+/** Saleables kept up to this count, bank first; the rest is sold */
+const SALE_KEEP = { snowball: 800 };
 
 /** Bank floors in door order from town, each to the map whose door leads down into it */
 const BANK_FLOORS = {
@@ -971,15 +975,14 @@ async function runBankStoreRoutine(forced) {
 /** @returns {{bank: Object<string, number>, bag: Object<string, number>}} dungeon needs no sale takes */
 function getDungeonKeeps() {
   const keeps = { bank: {}, bag: {} };
-  for (const itemId of DUNGEON_NEED_ITEMS) {
+  for (const itemId of [...DUNGEON_NEED_ITEMS, ...Object.keys(SALE_KEEP)]) {
     const banked = getItemBankSlots(itemId, true, true).reduce(
       (total, item) => total + (item.q ?? 1),
       0,
     );
-    const kept = Math.max(
-      0,
-      getDungeonNeed(itemId) - getCarriedByOthers(itemId),
-    );
+    const kept =
+      SALE_KEEP[itemId] ??
+      Math.max(0, getDungeonNeed(itemId) - getCarriedByOthers(itemId));
     keeps.bank[itemId] = Math.min(kept, banked);
     keeps.bag[itemId] = kept - keeps.bank[itemId];
   }

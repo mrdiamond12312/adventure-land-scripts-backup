@@ -29,14 +29,13 @@ const SMART_MOVE_CONFIG = Object.freeze({
   MAGIPORT_CHECK_INTERVAL_MS: 200,
   MAGIPORT_MAGE_NEAR_DEST_DISTANCE: 200, // mage counts as "parked at the destination" within this
   MAGIPORT_MIN_WORTH_DISTANCE: 100, // closer than this to the mage, walking is cheaper than a port
-  MAGIPORT_MP_RESERVE_CASTS: 2, // mage keeps mp for this many magiport casts (the other fighters)
   MAGIPORT_WAIT_TIMEOUT: 3500, // wait after send_cm before checking whether the port landed
   MAGIPORT_ARRIVAL_DISTANCE: 300, // landed within this of the destination = the port worked
   MAGIPORT_INFO_STALE_MS: 2000, // the mage's published spot older than this may not be where the port lands
 
   // Blink (_blinkCheck and the in-path blink segment)
   BLINK_CHECK_INTERVAL_MS: 200,
-  BLINK_MIN_WORTH_DISTANCE: 200, // shorter jumps than this aren't worth the mp/cooldown
+  BLINK_MIN_WORTH_DISTANCE: 200, // floor under isBlinkWorth: the landing is random
   BLINK_MP_WAIT_TIMEOUT_MS: 15_000, // how long a blink path segment waits for mp/cooldown
   BLINK_SEGMENT_MAX_ATTEMPTS: 3, // give up on a required blink segment after this many failures
 
@@ -49,8 +48,6 @@ const SMART_MOVE_CONFIG = Object.freeze({
   NEW_MAP_TIMEOUT_MS: 5000, // waitForNewMap default timeout
   TOWN_MAX_RETRIES: 3,
   TOWN_RETRY_DELAY_MS: 300,
-  TOWN_FALLBACK_SPEED: 1000, // high enough that the pathfinder plans no town
-  DOOR_WALK_SPEED: 1000, // pathing speed of the walk up to a far door
 
   // getStandablePointNear
   STANDABLE_SEARCH_STEP: 4,
@@ -156,8 +153,19 @@ class StrategicSmartMove {
     );
     if (!unknown.length) return;
 
-    // A refused rebuild refuses the same way next tick, so it counts as seen
-    this.preparePathfinder();
+    // A refused add refuses the same way next tick, so it counts as seen
+    if (typeof this.pathfinder.prepareMap !== "function") {
+      this.preparePathfinder();
+    } else {
+      const view = this._pathfinderView();
+      for (const map of unknown) {
+        try {
+          this.pathfinder.prepareMap(view, map);
+        } catch (error) {
+          console.warn(`Pathfinder refused ${map}`, error);
+        }
+      }
+    }
     for (const map of unknown) this.preparedMaps.add(map);
   }
 
@@ -295,13 +303,20 @@ class StrategicSmartMove {
   /**
    * Pathfinding using earth's ALPathfinder
    * @param {Object} toPosition includes `x`, `y` and `map`
-   * @param {number} speed set the speed to a very big number to disable use_town, default: character's speed
-   * @param {string[]} avoidMaps maps the path may not enter, pass through, or end on
+   * @param {Object} [pathOptions] - alpathfinder's getPath options
+   * @param {number} [pathOptions.speed] - default: character's speed
+   * @param {string[]} [pathOptions.avoidMaps] - maps the path may not enter, pass through, or end on
+   * @param {boolean} [pathOptions.avoidTown] - plan no town warp
+   * @param {number} [pathOptions.getWithin] - end the path this close to the target
    */
   pathfinderGetPath(
     toPosition,
-    speed = character.speed,
-    avoidMaps = DEFAULT_AVOID_MAPS,
+    {
+      speed = character.speed,
+      avoidMaps = DEFAULT_AVOID_MAPS,
+      avoidTown = false,
+      getWithin,
+    } = {},
   ) {
     this.refreshPathfinderFor(character.map, toPosition.map);
 
@@ -312,7 +327,7 @@ class StrategicSmartMove {
       toPosition.map,
       toPosition.x,
       toPosition.y,
-      { speed, avoidMaps: [...avoidMaps] },
+      { speed, avoidMaps: [...avoidMaps], avoidTown, getWithin },
     );
   }
 
@@ -373,7 +388,6 @@ class StrategicSmartMove {
       await this.walkOnMap(
         { x: mapData.spawns[0][0], y: mapData.spawns[0][1] },
         aborted,
-        SMART_MOVE_CONFIG.TOWN_FALLBACK_SPEED,
       );
     return false;
   }
@@ -381,11 +395,10 @@ class StrategicSmartMove {
   /**
    * Taut path to a point of our map, else alpathfinder's when it is walk-only.
    * @param {Object} point - includes `x`, `y` and `map`
-   * @param {number} speed - alpathfinder's pathing speed, high enough to plan no town
    * @param {string[]} [avoidMaps]
    * @returns {Array<Object> | undefined} the move segments, or undefined when neither walks there
    */
-  _walkOnlyPath(point, speed, avoidMaps) {
+  _walkOnlyPath(point, avoidMaps) {
     const taut = getTautPath(
       character.map,
       { x: character.real_x, y: character.real_y },
@@ -399,7 +412,7 @@ class StrategicSmartMove {
         method: "move",
       }));
 
-    const path = this.pathfinderGetPath(point, speed, avoidMaps);
+    const path = this.pathfinderGetPath(point, { avoidMaps, avoidTown: true });
     if (!Array.isArray(path) || path.some((node) => node.method !== "move"))
       return;
     return path;
@@ -417,7 +430,6 @@ class StrategicSmartMove {
 
     return this._walkOnlyPath(
       door.spawn ?? { map: character.map, x: door.x, y: door.y },
-      SMART_MOVE_CONFIG.DOOR_WALK_SPEED,
       avoidMaps,
     );
   }
@@ -427,12 +439,11 @@ class StrategicSmartMove {
    * smartMove would end it. Native smart_move only when no walk path exists.
    * @param {{x: number, y: number}} point
    * @param {() => boolean} aborted - whether the walk was cancelled
-   * @param {number} speed - pathing speed, high enough to plan no town
    */
-  async walkOnMap({ x, y }, aborted, speed) {
+  async walkOnMap({ x, y }, aborted) {
     const point = { map: character.map, x, y };
 
-    const path = this._walkOnlyPath(point, speed);
+    const path = this._walkOnlyPath(point);
     if (!path) {
       await smart_move(point).catch((e) => console.warn(e));
       return;
@@ -483,6 +494,29 @@ class StrategicSmartMove {
   }
 
   /**
+   * Blink trades its mp for the walk it skips; mp is priced in the seconds our
+   * mp income needs to win it back, and regen the cap would waste is free.
+   * @param {number} pathLength - the walk the blink skips
+   * @returns {boolean}
+   */
+  isBlinkWorth(pathLength) {
+    if (pathLength <= SMART_MOVE_CONFIG.BLINK_MIN_WORTH_DISTANCE) return false;
+    const income =
+      typeof getMpIncome === "function"
+        ? getMpIncome()
+        : G.skills.regen_mp.output / 4;
+    const savedS = pathLength / character.speed;
+    const regained = income * savedS;
+    const { mp, max_mp: maxMp } = character;
+    const blinkMp =
+      G.skills.blink.mp * (1 - (character.mp_reduction ?? 0) / 100);
+    const mpLost =
+      Math.min(maxMp, mp + regained) -
+      Math.min(maxMp, mp - blinkMp + regained);
+    return regained >= mpLost;
+  }
+
+  /**
    * @param {Object} toPosition - resolved destination with `map`, `x`, `y`
    * @returns {boolean} whether the mage is parked at the destination with mp to port us
    */
@@ -499,9 +533,7 @@ class StrategicSmartMove {
       // Only forward: landing on the mage must leave us nearer the destination
       distance(character, toPosition) - distance(mageInfo, toPosition) >=
         SMART_MOVE_CONFIG.MAGIPORT_MIN_WORTH_DISTANCE &&
-      mageInfo.mp >
-        parent.G.skills["magiport"].mp *
-          SMART_MOVE_CONFIG.MAGIPORT_MP_RESERVE_CASTS &&
+      mageInfo.mp > magiportReserveMp(mageInfo) &&
       !MAGIPORT_IGNORE_LIST.includes(character.map) // Avoid magiporting in ignore maps
     );
   }
@@ -640,26 +672,36 @@ class StrategicSmartMove {
       }
     }
 
+    let pathLength = 0;
+    let from = character;
+    for (let index = progress.segmentIndex; index <= lastIndex; index++) {
+      const segment = pathFindingResult[index];
+      if (segment?.method !== "move" || segment.map !== currentMap) continue;
+      pathLength += distance(from, { x: segment.x, y: segment.y });
+      from = segment;
+    }
+    if (blinkLocation)
+      pathLength += distance(from, { x: blinkLocation.x, y: blinkLocation.y });
+
     try {
       if (
         blinkLocation &&
         !is_on_cooldown("blink") &&
-        character.mp >
-          parent.G.skills["blink"].mp +
-            parent.G.skills["magiport"].mp *
-              SMART_MOVE_CONFIG.MAGIPORT_MP_RESERVE_CASTS && // reserve to magiport the other fighters
-        distance(character, { x: blinkLocation.x, y: blinkLocation.y }) >
-          SMART_MOVE_CONFIG.BLINK_MIN_WORTH_DISTANCE
+        character.mp > parent.G.skills["blink"].mp + magiportReserveMp() &&
+        this.isBlinkWorth(pathLength)
       ) {
         console.warn(
           `Blinking to ${blinkLocation.map} (${blinkLocation.x}, ${blinkLocation.y})`,
         );
         this.isDoingSomethingMagical = true;
         this.cancelTown();
+        const landing = this.waitForNewMap("blink").then(
+          () => true,
+          (e) => console.warn(e) ?? false,
+        );
         await use_skill("blink", [blinkLocation.x, blinkLocation.y]);
-        await this.waitForNewMap("blink").catch((e) => console.warn(e));
-        await this.unsafeMove(blinkLocation.x, blinkLocation.y); // Blink has random position, move after blink to correct it
-        progress.segmentIndex = lastIndex + 1;
+        if (await landing)
+          this._resyncProgress(pathFindingResult, progress, lastIndex + 1);
       }
     } catch (e) {
       console.warn("Error while blinking:", e);
@@ -668,6 +710,38 @@ class StrategicSmartMove {
     }
 
     reschedule();
+  }
+
+  /**
+   * After a landing, continues from the farthest move segment ahead, on this
+   * map, we can walk to in a straight line; else from the expected one.
+   * @param {Array<Object>} pathFindingResult
+   * @param {{segmentIndex: number}} progress
+   * @param {number} expectedIndex - the segment the landing should put us before
+   */
+  _resyncProgress(pathFindingResult, progress, expectedIndex) {
+    let reachable;
+    for (
+      let index = progress.segmentIndex;
+      index < pathFindingResult.length;
+      index++
+    ) {
+      const segment = pathFindingResult[index];
+      if (segment.map !== character.map) break;
+      if (segment.method === "town" || segment.method === "blink") continue;
+      if (segment.method !== "move") break;
+      if (
+        this.pathfinder.canWalkPath(
+          character.map,
+          character.real_x,
+          character.real_y,
+          segment.x,
+          segment.y,
+        )
+      )
+        reachable = index;
+    }
+    progress.segmentIndex = reachable ?? expectedIndex;
   }
 
   /**
@@ -780,9 +854,10 @@ class StrategicSmartMove {
    * @param {boolean} extraOptions.useMagiport - whether to use magiport for the last segment if blink is unavailable, default: true
    * @param {boolean} extraOptions.useScare - whether to scare away mobs during smart moving, default: true
    * @param {Function} extraOptions.stopWatcher - a function that returns a boolean to determine whether to stop smart moving, default: undefined
-   * @param {number} extraOptions.speed - the speed to use for pathfinding, set to a very big number to disable use_town, default: character's speed
+   * @param {number} extraOptions.speed - the speed to use for pathfinding, default: character's speed
    * @param {string[]} extraOptions.avoidMaps - maps the path may not enter, pass through, or end on, default: DEFAULT_AVOID_MAPS
-   * @param {boolean} extraOptions.useTown - whether to town back to the map's first spawn when no path is found, default: true. Set false when towning is worse than not moving (e.g. a tanker holding mobs)
+   * @param {boolean} extraOptions.useTown - whether paths and fallbacks may use town, default: true. Set false when towning is worse than not moving (e.g. a tanker holding mobs)
+   * @param {number} extraOptions.getWithin - arrive once this close to the target, e.g. an npc's reach, default: undefined
    * @param {boolean} extraOptions.useTautPath - whether to walk each map's leg corner to corner (taut_path.33.js) rather than node by node, for kiting and engaging, default: false
    */
   async smartMove(toPosition, extraOptions = {}) {
@@ -807,8 +882,15 @@ class StrategicSmartMove {
       useTautPath: false,
       avoidMaps: DEFAULT_AVOID_MAPS,
       exact: false,
+      getWithin: undefined,
       smartmoveDebug: false, // to set the global var smartmoveDebug
       ...extraOptions,
+    };
+    const pathOptions = {
+      speed: options.speed,
+      avoidMaps: options.avoidMaps,
+      avoidTown: !options.useTown,
+      getWithin: options.getWithin,
     };
 
     if (!toPosition) return;
@@ -831,8 +913,7 @@ class StrategicSmartMove {
       for (const spawn of monsterSpawns) {
         const result = this.pathfinderGetPath(
           spawn,
-          options.speed,
-          options.avoidMaps,
+          pathOptions,
         );
 
         if (Array.isArray(result) && result.length < shortest) {
@@ -882,13 +963,15 @@ class StrategicSmartMove {
         );
       }
 
-      if (distance(toPosition, character) < SMART_MOVE_CONFIG.ARRIVED_DISTANCE)
+      if (
+        distance(toPosition, character) <
+        Math.max(SMART_MOVE_CONFIG.ARRIVED_DISTANCE, options.getWithin ?? 0)
+      )
         return;
 
       pathFindingResult = this.pathfinderGetPath(
         toPosition,
-        options.speed,
-        options.avoidMaps,
+        pathOptions,
       );
 
       if (
@@ -922,8 +1005,7 @@ class StrategicSmartMove {
             x: mapData.spawns[0][0],
             y: mapData.spawns[0][1],
           },
-          options.speed,
-          options.avoidMaps,
+          pathOptions,
         );
 
         if (Array.isArray(pathFindingResult)) {
@@ -956,8 +1038,7 @@ class StrategicSmartMove {
       }
       pathFindingResult = this.pathfinderGetPath(
         toPosition,
-        options.speed,
-        options.avoidMaps,
+        pathOptions,
       );
     }
 
@@ -1082,6 +1163,16 @@ class StrategicSmartMove {
         };
 
         if (segment.method === "move") {
+          // Walking never breaks the town channel, so the walk runs under it
+          if (
+            pathFindingResult[idx + 1]?.method === "town" &&
+            segment.map === character.map
+          ) {
+            this.unsafeMove(segment.x, segment.y).catch(() => {});
+            advance();
+            continue;
+          }
+
           if (
             options.useTautPath &&
             segment.map === character.map &&
@@ -1122,11 +1213,7 @@ class StrategicSmartMove {
           ) {
             const spawnPoint = { map: character.map, x: spawn[0], y: spawn[1] };
             // Walk to where the town would have landed, as part of this trip
-            const walk = this._walkOnlyPath(
-              spawnPoint,
-              SMART_MOVE_CONFIG.TOWN_FALLBACK_SPEED,
-              options.avoidMaps,
-            );
+            const walk = this._walkOnlyPath(spawnPoint, options.avoidMaps);
             if (walk) pathFindingResult.splice(idx + 1, 0, ...walk);
             else await smart_move(spawnPoint).catch((e) => console.warn(e));
           }
@@ -1193,8 +1280,10 @@ class StrategicSmartMove {
               );
             }
 
+            const landing = this.waitForNewMap("blink");
+            landing.catch(() => {});
             await use_skill("blink", [segment.x, segment.y]);
-            await this.waitForNewMap("blink").catch((e) => console.warn(e));
+            await landing;
             blinked = true;
           } catch (e) {
             console.warn("Blink segment failed:", e);
@@ -1204,7 +1293,7 @@ class StrategicSmartMove {
 
           if (blinked) {
             blinkAttempts = 0;
-            advance();
+            this._resyncProgress(pathFindingResult, progress, idx + 1);
           } else if (
             ++blinkAttempts >= SMART_MOVE_CONFIG.BLINK_SEGMENT_MAX_ATTEMPTS
           ) {

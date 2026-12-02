@@ -9,6 +9,10 @@ const MAGE_MP_HORIZON_S = 10;
 const MAGE_RESERVED_BLINKS = 2;
 const MAGE_GEAR_SWAP_MIN_GAIN = 0.03;
 const MAGE_GEAR_REUSE_MS = 500;
+/** Worn on a trip with nothing to hit: mp cost reduction and the refund proc cheapen blink */
+const MAGE_TRAVEL_GEAR = { gloves: "hexweavegloves", amulet: "gnomecap" };
+/** Longest a magiport waits for penalty_cd room to put MAGE_TRAVEL_GEAR on; the requester waits 3.5s */
+const MAGE_PORT_GEAR_WAIT_MS = 1500;
 const MAGE_MAINHAND_SLOT = /^mainhand$/;
 const MAGE_WEAPON_SLOT = /^(mainhand|offhand)$/;
 /** The crypt's single-target weapons once the froststaff has frozen the target */
@@ -33,10 +37,12 @@ function isCryptFreezeNeeded(target) {
   );
 }
 
-/** @returns {number} mp the gear choice leaves alone: a magiport and the blinks */
+/** @returns {number} mp the gear choice leaves alone: the magiports and the blinks */
 const mageMpReserve = (stats = character) =>
-  (G.skills["magiport"].mp + MAGE_RESERVED_BLINKS * G.skills["blink"].mp) *
-  (1 - (stats.mp_reduction ?? 0) / 100);
+  magiportReserveMp(stats) +
+  MAGE_RESERVED_BLINKS *
+    G.skills["blink"].mp *
+    (1 - (stats.mp_reduction ?? 0) / 100);
 
 const REFLECTOR_WATCH_MS = 10_000;
 const ROGUE_SHIELD_DAMAGE_RATIO = 2;
@@ -520,6 +526,28 @@ function pickMageGear(target, blasterAllowed, fixed) {
 
 let lastMageGear = { key: undefined, at: 0, gear: {} };
 
+/**
+ * Waits, up to MAGE_PORT_GEAR_WAIT_MS, for penalty_cd room before the next
+ * attack to put on MAGE_TRAVEL_GEAR, gloves first, then ports.
+ * @param {string} name - who to port
+ */
+async function castMagiport(name) {
+  const missing = Object.entries(MAGE_TRAVEL_GEAR).filter(
+    ([slot, item]) =>
+      getServerSlot(slot)?.name !== item && findMaxLevelItem(item) >= 0,
+  ).length;
+  if (missing)
+    await waitUntil(
+      () =>
+        !character.s.penalty_cd &&
+        getPenaltyBudgetMs() >= missing * EQUIP_PENALTY_MS,
+      MAGE_PORT_GEAR_WAIT_MS,
+      50,
+    );
+  await equipBatch({ ...MAGE_TRAVEL_GEAR });
+  return use_skill("magiport", name);
+}
+
 function calculateMageItems() {
   const currentTarget = get_target();
   const incomingMp =
@@ -553,6 +581,8 @@ function calculateMageItems() {
     };
 
   const items = { ...lastMageGear.gear };
+  if (isOnTrip() && currentTarget?.type !== "monster")
+    Object.assign(items, MAGE_TRAVEL_GEAR);
   return wantsMidasGear() ? { ...items, ...MIDAS_GEAR } : items;
 }
 

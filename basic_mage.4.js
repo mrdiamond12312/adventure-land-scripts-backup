@@ -86,7 +86,7 @@ function getMageCast() {
           use_skill(
             "energize",
             character,
-            Math.max(character.mp - G.skills["magiport"].mp * 1.5, 2),
+            Math.max(character.mp - magiportReserveMp(), 2),
           ).catch((e) => attackErrorHandler(e)),
         castOnAttackCooldown("attack", attackTarget),
         maybeImpactSwap(attackTarget, {
@@ -163,7 +163,7 @@ function startSkillLoops() {
       if (is_on_cooldown("energize")) return false;
       pendingEnergizeBuffee = getEnergizeBuffee();
       pendingEnergizeMp = Math.max(
-        character.mp - G.skills["magiport"].mp * 1.5,
+        character.mp - magiportReserveMp(),
         2,
       );
       if (pendingEnergizeBuffee) return true;

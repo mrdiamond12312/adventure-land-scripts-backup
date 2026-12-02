@@ -249,7 +249,10 @@ async function approachWitch(witch) {
     return false;
 
   const spot = strategicSmartMove.getStandablePointNear(witch) ?? witch;
-  await advanceSmartMove(spot).catch((e) => console.warn(e));
+  await advanceSmartMove(spot, {
+    useScare: true,
+    getWithin: NPC_REACH * NPC_APPROACH_RATE,
+  }).catch((e) => console.warn(e));
   return true;
 }
 

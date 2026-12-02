@@ -46,7 +46,7 @@ async function lureMechaGnome() {
       const mageInfo = getCharacterInfo(MAGE);
       if (!mageInfo) return false;
       return (
-        mageInfo.mp >= G.skills["magiport"].mp + 100 &&
+        mageInfo.mp > magiportReserveMp(mageInfo) &&
         Date.now() - mageInfo.at < 15_000 &&
         distance(mageInfo, getFarm()) < 300
       );

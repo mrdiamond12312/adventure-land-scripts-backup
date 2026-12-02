@@ -588,7 +588,10 @@ async function knockNextDoor() {
 
   const [map, x, y] = G.events.trickortreat.doors[door];
   if (distance(character, { map, x, y }) > DOOR_KNOCK_REACH) {
-    return advanceSmartMove(getDoorFront([map, x, y])).then(
+    return advanceSmartMove(getDoorFront([map, x, y]), {
+      useScare: true,
+      getWithin: DOOR_KNOCK_REACH * NPC_APPROACH_RATE,
+    }).then(
       () => true,
       (e) => {
         console.warn(`[trickortreat] walk to door ${door} failed:`, e);

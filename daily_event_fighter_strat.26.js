@@ -8,12 +8,12 @@ const EVENT_FIGHTS = [
   fightLowestHpBoss,
   fightCrabxx,
   fightGraveyard,
-  fightSnowman,
   fightAbtesting,
+  fightSnowman,
   () => fightSimpleBoss(["pinkgoo", "wabbit"]),
   fightReindeer,
-  // Last: every live boss above outranks the kiss
   takeAnniversaryVisit,
+  () => fightSimpleBoss(["grinch"]),
 ];
 
 /**
@@ -28,6 +28,26 @@ async function useEventStrategy() {
     if (outcome) return outcome;
   }
   return undefined;
+}
+
+/** Closer than this share of our range ends the walk to a boss */
+const BOSS_APPROACH_RANGE_RATE = 0.75;
+
+/** Walks to a boss' last known spot, stopping once it is in reach. @param {string} type */
+async function moveToBoss(type) {
+  const isInReach = () => {
+    const boss = get_nearest_monster({ type });
+    return (
+      !!boss &&
+      distance(character, boss) <= character.range * BOSS_APPROACH_RANGE_RATE
+    );
+  };
+  if (isInReach()) return;
+  // A native smart_move stopped by the watcher rejects
+  await advanceSmartMove(server.status[type], {
+    useScare: true,
+    stopWatcher: isInReach,
+  }).catch(() => {});
 }
 
 // --- Hp-ranked bosses ---
@@ -89,20 +109,24 @@ const SIMPLE_BOSSES = {
   mrpumpkin: {},
   mrgreen: {},
   icegolem: { usePull: false },
+  grinch: {},
   pinkgoo: {},
   wabbit: { rangeRate: () => (character.range < 100 ? 0.1 : 0.4) },
 };
 
 /**
  * Minions first while the boss is in sight, then the boss, walking to its last
- * known spot when out of sight.
+ * known spot when out of sight. A boss on a safe map is left to farming.
  * @param {string[]} types - the bosses to pick from, lowest hp ratio first
  * @returns {Promise<object|undefined>} the outcome, while one of them is live
  */
 async function fightSimpleBoss(types) {
   const hpRatio = (boss) => boss.hp / boss.max_hp;
   const bossToFight = types
-    .filter((type) => server.status[type]?.live)
+    .filter(
+      (type) =>
+        server.status[type]?.live && !G.maps[server.status[type].map]?.safe,
+    )
     .map((type) => ({ ...server.status[type], type }))
     .sort((lhs, rhs) => hpRatio(lhs) - hpRatio(rhs))[0];
   if (!bossToFight) return;
@@ -128,7 +152,7 @@ async function fightSimpleBoss(types) {
   if (minion) return engage(minion);
 
   if (!bossInstance && bossToFight.x !== undefined) {
-    await advanceSmartMove(bossToFight);
+    await moveToBoss(bossToFight.type);
     bossInstance = get_nearest_monster({ type: bossToFight.type });
   }
 
@@ -428,7 +452,7 @@ async function fightCrabxx() {
 
   if (!crabxxInstance) {
     if (character.s.hopsickness) {
-      await advanceSmartMove(server.status.crabxx);
+      await moveToBoss("crabxx");
     } else {
       await join("crabxx");
       await sleep(character.ping);
@@ -582,7 +606,7 @@ async function fightFranky() {
   if (!frankyInstance) {
     await join("franky").catch((e) => console.warn(e));
     await sleep(character.ping);
-    await advanceSmartMove(server.status.franky);
+    await moveToBoss("franky");
     frankyInstance = get_nearest_monster({ type: "franky" });
   }
 
@@ -747,7 +771,7 @@ async function fightSnowman() {
   let snowmanInstance = get_nearest_monster({ type: "snowman" });
 
   if (!snowmanInstance) {
-    await advanceSmartMove(server.status.snowman);
+    await moveToBoss("snowman");
     snowmanInstance = get_nearest_monster({ type: "snowman" });
   }
 
@@ -775,7 +799,7 @@ async function fightReindeer() {
 
   let reindeer = get_nearest_monster({ type: "rudolph" });
   if (!reindeer) {
-    await advanceSmartMove(server.status.rudolph);
+    await moveToBoss("rudolph");
     reindeer = get_nearest_monster({ type: "rudolph" });
   }
   return engage(reindeer, { isPinned: true });

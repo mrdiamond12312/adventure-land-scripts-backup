@@ -1,5 +1,16 @@
 // basic_function part: the strategy chain's trips, advanceSmartMove, and the inventory lock
 
+/** Magiports the mage keeps mp for: one per other fighter */
+const MAGIPORT_RESERVE_CASTS = 2;
+
+/** @param {{mp_reduction?: number}} [mage] @returns {number} mp one magiport costs the mage */
+const magiportMp = (mage = character) =>
+  G.skills.magiport.mp * (1 - (mage.mp_reduction ?? 0) / 100);
+
+/** @param {{mp_reduction?: number}} [mage] @returns {number} mp the mage keeps to port the others */
+const magiportReserveMp = (mage = character) =>
+  MAGIPORT_RESERVE_CASTS * magiportMp(mage);
+
 /** Chain rank of the fighter strategy running right now, undefined outside the chain */
 var activeStrategyRank;
 

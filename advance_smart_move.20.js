@@ -216,7 +216,7 @@ async function oldAdvanceSmartMove(
         mageEntity &&
         mageEntity.map === props.map &&
         distance(props, mageEntity) < 300 &&
-        mageEntity.mp > G.skills["magiport"].mp &&
+        mageEntity.mp > magiportReserveMp(mageEntity) &&
         !get_entity(MAGE) &&
         character.map !== "bank"
       ) {
@@ -243,7 +243,7 @@ async function oldAdvanceSmartMove(
             mageEntityUpdate &&
             mageEntityUpdate.map === props.map &&
             distance(props, mageEntityUpdate) < 300 &&
-            mageEntityUpdate.mp > G.skills["magiport"].mp &&
+            mageEntityUpdate.mp > magiportReserveMp(mageEntityUpdate) &&
             !get_entity(MAGE) &&
             character.map !== "bank"
           ) {

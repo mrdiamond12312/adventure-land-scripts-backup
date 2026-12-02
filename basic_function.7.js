@@ -84,6 +84,10 @@ function isAtHomeServer() {
 
 /** How close to Bean set_home is asked from */
 const BEAN_REACH = 100;
+/** Share of an npc's reach a walk to it stops at */
+const NPC_APPROACH_RATE = 0.8;
+/** How close to the new year tree the server lets us interact */
+const NEWYEAR_TREE_REACH = 300;
 
 /** After a refusal we know nothing better about */
 const HOME_SET_RETRY_MS = 60_000;
@@ -132,7 +136,10 @@ async function settleHome() {
 
   const bean = getBeanSpot();
   if (distance(character, bean) > BEAN_REACH) {
-    await advanceSmartMove(bean).catch((e) => console.warn(e));
+    await advanceSmartMove(bean, {
+      useScare: true,
+      getWithin: BEAN_REACH * NPC_APPROACH_RATE,
+    }).catch((e) => console.warn(e));
     return true;
   }
 
@@ -552,7 +559,12 @@ setInterval(async function () {
   // Xmas buffs
   if (server.status["holidayseason"] && !character.s.holidayspirit) {
     log("Ting ting ting");
-    await advanceSmartMove({ map: "main", x: -152, y: -137 });
+    // Native smart_move has no getWithin, so the browser keeps a standing spot
+    const tree = parent.caracAL && G.maps.main.ref?.newyear_tree;
+    await advanceSmartMove(
+      tree ? { map: "main", x: tree.x, y: tree.y } : { map: "main", x: -152, y: -137 },
+      { useScare: true, getWithin: NEWYEAR_TREE_REACH * NPC_APPROACH_RATE },
+    );
     parent.socket.emit("interaction", { type: "newyear_tree" });
   }
 

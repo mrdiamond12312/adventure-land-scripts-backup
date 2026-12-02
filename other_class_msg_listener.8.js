@@ -55,8 +55,8 @@ character.on("cm", async function ({ name, message }) {
       break;
 
     case "magiport":
-      if (character.mp > G.skills["magiport"]?.mp) {
-        use_skill("magiport", name);
+      if (character.mp >= magiportMp()) {
+        castMagiport(name).catch((e) => console.warn(e));
       }
       break;
 

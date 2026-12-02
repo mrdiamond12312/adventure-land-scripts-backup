@@ -179,6 +179,18 @@ const bossConfigs = {
       return icegolemInstance;
     },
   },
+  rudolph: {
+    shouldJoin: () => !!server.status.rudolph?.live,
+    shouldAttack: (target) => !!target,
+    strategy: async () => {
+      let reindeer = get_nearest_monster({ type: "rudolph" });
+      if (!reindeer) {
+        await advanceSmartMove(server.status.rudolph);
+        reindeer = get_nearest_monster({ type: "rudolph" });
+      }
+      return reindeer;
+    },
+  },
   wabbit: {
     shouldJoin: () => !!server.status.wabbit?.live && !!server.status.wabbit?.x,
     shouldAttack: (target) => !!target,

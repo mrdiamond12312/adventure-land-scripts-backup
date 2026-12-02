@@ -11,6 +11,7 @@ function characterStatus(entity) {
     max_hp: entity.max_hp,
     mp: entity.mp,
     max_mp: entity.max_mp,
+    mp_reduction: entity.mp_reduction,
     frequency: entity.frequency,
     explosion: entity.explosion,
     blast: entity.blast,

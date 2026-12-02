@@ -300,7 +300,6 @@ async function dragToSpot(target, spot, boss) {
     smartmoveDebug = true;
     try {
       await advanceSmartMove(spot, {
-        speed: 1000,
         useTown: false,
         useScare: false,
         useMagiport: false,
@@ -579,7 +578,6 @@ async function smartMoveAroundWall(position, options = {}) {
     await advanceSmartMove(
       { x: position.x, y: position.y, map: character.map },
       {
-        speed: 200,
         useTown: false,
         // A run refuses magiport both ways
         useMagiport: !character.cave,
