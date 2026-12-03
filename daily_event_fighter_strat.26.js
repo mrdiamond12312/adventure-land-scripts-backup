@@ -33,7 +33,10 @@ async function useEventStrategy() {
 /** Closer than this share of our range ends the walk to a boss */
 const BOSS_APPROACH_RANGE_RATE = 0.75;
 
-/** Walks to a boss' last known spot, stopping once it is in reach. @param {string} type */
+/** The boss' reported spot moving this far from the walk's goal restarts the walk */
+const BOSS_DRIFT_RESTART_DISTANCE = 200;
+
+/** Walks to a boss' last known spot, stopping once it is in reach and re-aiming when the spot drifts. @param {string} type */
 async function moveToBoss(type) {
   const isInReach = () => {
     const boss = get_nearest_monster({ type });
@@ -43,10 +46,19 @@ async function moveToBoss(type) {
     );
   };
   if (isInReach()) return;
-  // A native smart_move stopped by the watcher rejects
-  await advanceSmartMove(server.status[type], {
+  const goal = { ...server.status[type] };
+  const hasDrifted = () => {
+    const now = server.status[type];
+    return (
+      !now ||
+      now.map !== goal.map ||
+      distance(now, goal) > BOSS_DRIFT_RESTART_DISTANCE
+    );
+  };
+  // A native smart_move stopped by the watcher rejects; the next tick re-aims
+  await advanceSmartMove(goal, {
     useScare: true,
-    stopWatcher: isInReach,
+    stopWatcher: () => isInReach() || hasDrifted(),
   }).catch(() => {});
 }
 

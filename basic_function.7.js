@@ -297,7 +297,7 @@ function updateStoreEntry(key, entryId, fields) {
 /** Realm -> NPC id -> its last sighting */
 const NPC_SIGHTINGS_LS_KEY = "npcSightings";
 const ROAMING_NPC_IDS = ["$Kane", "$Angel"];
-const NPC_SIGHTING_STALE_MS = 60 * 60 * 1000;
+const NPC_SIGHTING_STALE_MS = 3 * 60 * 60 * 1000;
 
 function noteRoamingNpcs() {
   for (const id of ROAMING_NPC_IDS) {
@@ -311,6 +311,24 @@ function noteRoamingNpcs() {
         y: npc.real_y,
         seenAt: Date.now(),
       },
+    });
+  }
+}
+
+/** Fills in Kane's sightings from aldata.earthiverse.ca where they are newer than ours */
+async function syncKaneFromAldata() {
+  const id = "$Kane";
+  const sightings = await fetch("https://aldata.earthiverse.ca/npcs/Kane/")
+    .then((res) => res.json())
+    .catch(() => []);
+  const store = readStore(NPC_SIGHTINGS_LS_KEY);
+  for (const sighting of sightings) {
+    const realm = `${sighting.serverRegion}${sighting.serverIdentifier}`;
+    const seenAt = Date.parse(sighting.lastSeen);
+    if (!(seenAt > (store[realm]?.[id]?.seenAt ?? 0))) continue;
+    const { map, x, y } = sighting;
+    updateStoreEntry(NPC_SIGHTINGS_LS_KEY, realm, {
+      [id]: { map, x, y, seenAt },
     });
   }
 }
@@ -792,6 +810,9 @@ setInterval(() => {
 // party_plan.37.js's presets read HP_RANKED_BOSSES
 dynamicParty();
 setInterval(dynamicParty, 3000);
+
+syncKaneFromAldata();
+setInterval(syncKaneFromAldata, 30000);
 
 // Fighter targeting strategies — the first one to own the tick wins
 if (character.ctype !== "merchant") {

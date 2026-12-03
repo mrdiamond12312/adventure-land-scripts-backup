@@ -1,17 +1,17 @@
 # Graph Report - adventure-land-scripts-backup  (2026-12-03)
 
 ## Corpus Check
-- 67 files · ~196,205 words
+- 67 files · ~196,383 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
 ## Summary
-- 1739 nodes · 3436 edges · 69 communities (54 shown, 15 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 139 edges (avg confidence: 0.83)
+- 1740 nodes · 3439 edges · 69 communities (54 shown, 15 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 140 edges (avg confidence: 0.83)
 - Token cost: 392,176 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4ac10499`
+- Built from commit: `b554eaae`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -60,10 +60,10 @@
 - Temporal Surge
 - basic_function_trips.46.js
 - Home Server Settling
+- growth_tracker.34.js
 - conditionFrequencyScale
 - special_mob_fighter_strat.28.js
 - Ranger Gear & Cupid
-- merchant_lucky_slot_finder.30.js
 - getEquipLeases
 - mitigation
 - Farming Strategy
@@ -87,7 +87,7 @@
 7. `calculateDamage()` - 16 edges
 8. `maybeImpactSwap()` - 15 edges
 9. `item_info()` - 15 edges
-10. `hitAndRun()` - 14 edges
+10. `planGraceStep()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Lantern shield's shelter as a swap-in skill (useShelter)` --references--> `useShelter()`  [EXTRACTED]
@@ -276,11 +276,15 @@ Nodes (13): awaitTemporalSurgeTimes(), drainPendingSurges(), dropPendingSurge(),
 
 ### Community 43 - "basic_function_trips.46.js"
 Cohesion: 0.06
-Nodes (36): abandonTrip(), advanceSmartMove(), isOnTrip(), isTripHeld(), lockInventory(), magiportMp(), magiportReserveMp(), sortInv() (+28 more)
+Nodes (39): abandonTrip(), advanceSmartMove(), isOnTrip(), isTripHeld(), lockInventory(), magiportMp(), magiportReserveMp(), sortInv() (+31 more)
 
 ### Community 44 - "Home Server Settling"
 Cohesion: 0.22
 Nodes (8): getBeanSpot(), getHomeServer(), getHomeSetRetryDelay(), isAtHomeServer(), isHomeUnset(), settleHome(), travelling(), useHomeSettingStrategy()
+
+### Community 45 - "growth_tracker.34.js"
+Cohesion: 0.14
+Nodes (20): classifyBurst(), getAccountedPermanents(), getGroupLive(), getGrowthGroupOf(), getGrowthGroups(), getSwingKills(), getWasteCause(), growthDamageRank() (+12 more)
 
 ### Community 46 - "conditionFrequencyScale"
 Cohesion: 0.22
@@ -293,10 +297,6 @@ Nodes (10): CONTESTED_SPECIAL_MOB_IDS, forgetSpecialMobSighting(), getScoutRepor
 ### Community 48 - "Ranger Gear & Cupid"
 Cohesion: 0.33
 Nodes (9): calculateRangerItems(), chooseBowForSplashing(), equipRangerItems(), getCupidHealees(), isNegligibleMob(), isSafeToShoot(), pickBestBow(), RANGER_INV_ITEMS (+1 more)
-
-### Community 49 - "merchant_lucky_slot_finder.30.js"
-Cohesion: 0.15
-Nodes (23): exportLuckySlotTally(), findProbeItemSlot(), getLeakSafeProduction(), getLuckySlotExport(), getLuckySlotPosterior(), getLuckyUpgradeSlot(), getNextProbeSlot(), getUpgradeDurationMs() (+15 more)
 
 ### Community 50 - "getEquipLeases"
 Cohesion: 0.33
@@ -315,8 +315,8 @@ Cohesion: 0.60
 Nodes (4): getPacksOnThisFloor(), order, sleep(), sort_all_bank()
 
 ### Community 59 - "Store & Roaming NPCs"
-Cohesion: 0.50
-Nodes (5): getCurrentServer(), getRoamingNpcSpot(), noteRoamingNpcs(), readStore(), updateStoreEntry()
+Cohesion: 0.47
+Nodes (6): getCurrentServer(), getRoamingNpcSpot(), noteRoamingNpcs(), readStore(), syncKaneFromAldata(), updateStoreEntry()
 
 ### Community 60 - "Manual Cave Report"
 Cohesion: 0.70
@@ -339,13 +339,13 @@ Nodes (19): calculateDamage(), getEnRouteTarget(), getPenaltyBudgetMs(), hasCour
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `The crypt run is judged, not listed (crypt_fighter_strat.16.js)` connect `dungeon_fighter_strat.57.js` to `Crypt Fight`, `Daily Event Bosses`, `basic_warrior.9.js`, `basic_function_trips.46.js`, `Kiting & Targeting`, `Fighter targeting chain (selectFightTarget order)`?**
-  _High betweenness centrality (0.106) - this node is a cross-community bridge._
+  _High betweenness centrality (0.105) - this node is a cross-community bridge._
 - **What connects `Leader sends party invites (partyMems[0])`, `Per-skill loops (runSkillLoop canUse/cast/whileMoving)`, `Server hopping for bosses` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Merchant Bank Storage` be split into smaller, more focused modules?**
   _Cohesion score 0.058115025594700394 - nodes in this community are weakly interconnected._
-- **Why does `kaansoral/adventureland_mongodb server source` connect `basic_function_trips.46.js` to `dungeon_fighter_strat.57.js`, `Upgrade Grace Planning`, `server_hop.14.js`, `merchant_frenzinesss.100.js`?**
-  _High betweenness centrality (0.087) - this node is a cross-community bridge._
+- **Why does `Native town() settles on landing (useTownWithRetry)` connect `strategic_smart_move.21.js` to `Merchant Home & Stand`?**
+  _High betweenness centrality (0.088) - this node is a cross-community bridge._
 - **Should `dungeon_fighter_strat.57.js` be split into smaller, more focused modules?**
   _Cohesion score 0.05927405927405927 - nodes in this community are weakly interconnected._
 - **Should `Combat Calc & Roles` be split into smaller, more focused modules?**

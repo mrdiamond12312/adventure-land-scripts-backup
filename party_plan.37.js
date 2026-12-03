@@ -349,6 +349,18 @@ const DYNAMIC_PARTY_PRESETS = {
       return [WARRIOR, RANGER, MAGE];
     },
   },
+  grinch: {
+    EUI: () => {
+      RANGER = RANGER1;
+      HEALER = PRIEST;
+      return [RANGER, PRIEST, MAGE];
+    },
+    EUII: () => {
+      RANGER = RANGER2;
+      HEALER = PRIEST;
+      return [RANGER, PRIEST, MAGE];
+    },
+  },
   snowman: {
     USII: () => {
       RANGER = RANGER1;
