@@ -302,7 +302,12 @@ function flushRealmPings(realm) {
 // --- Home realm reads ---
 
 /** Excluded from home-drop checks */
-const IGNORED_HOME_DROP_MONSTERS = ["grinch", "slenderman"];
+const IGNORED_HOME_DROP_MONSTERS = [
+  "grinch",
+  "slenderman",
+  "rudolph",
+  "snowman",
+];
 
 /** @returns {Set<string>} monsters with a home-only drop table, read from G each call */
 function homeDropMonsters() {

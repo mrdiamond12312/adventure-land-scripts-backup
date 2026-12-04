@@ -298,7 +298,7 @@ so a patch that adds one is picked up for free. As of data version 6732 it is `c
 already hop targets; `grinch`, `pinkgoo`, `snowman` and `wabbit` have no home table, which makes
 them the *cheap* ones to chase. Chasing one of the six abroad is the worst trade available: it
 renews the fatigue **and** lands us where its best table cannot roll.
-`IGNORED_HOME_DROP_MONSTERS` (`grinch`, `slenderman`) is filtered out of `homeDropMonsters()`, so
+`IGNORED_HOME_DROP_MONSTERS` (`grinch`, `slenderman`, `rudolph`, `snowman`) is filtered out of `homeDropMonsters()`, so
 those two never hold us home, trigger a settle hop, or get reranked, even if G gives them a home table.
 
 **Reading other realms without logging into them (`ServerRealmData`).** An unauthenticated
