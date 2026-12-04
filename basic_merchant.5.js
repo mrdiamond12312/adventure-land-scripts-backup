@@ -348,12 +348,28 @@ async function moveHome() {
   }
 }
 
-setInterval(async function () {
-  if (character.rip) {
-    respawnWhenReady();
-    return;
-  }
+const MERCHANT_LOOPS = { gapMs: 100, timeoutMs: 300000, craftIdleMs: 5000 };
 
+/**
+ * Runs walk under the errand duty, the one gate every loop's walk goes through,
+ * so two loops never move the merchant at once.
+ * @param {(lock: Object) => Promise} walk
+ * @returns {Promise<boolean>} false when another walk or duty holds the merchant
+ */
+async function runErrand(walk) {
+  if (smart.moving || isAdvanceSmartMoving) return false;
+  const lock = takeDuty(DUTY.ERRAND);
+  if (!lock) return false;
+  try {
+    await walk(lock);
+    return true;
+  } finally {
+    releaseDuty(lock);
+  }
+}
+
+/** Stand, gear, bag order and the small checks that must keep a fast pace */
+async function merchantUpkeep() {
   // At an event the stand stays open while orbiting, never on the way there
   const isTravelling = smart.moving || isAdvanceSmartMoving;
   if (
@@ -389,43 +405,71 @@ setInterval(async function () {
     requestPartyHeal();
   }
 
+  if (!shouldGoChilling()) await equipBatch(calculateMerchantEquipments());
+}
+
+async function merchantImprove() {
   // Upgrading needs a slot for its scroll, so a jammed bag sells one copy first
   await freeBagSlotForWork();
+  await Promise.allSettled([
+    compoundInv(),
+    upgradeInv().then((upgraded) => upgraded || probeLuckySlot()),
+  ]);
+}
 
-  await withTimeout(
-    Promise.allSettled([
-      !shouldGoChilling() && equipBatch(calculateMerchantEquipments()),
-      compoundInv(),
-      upgradeInv().then((upgraded) => upgraded || probeLuckySlot()),
-      exchangeSomething(),
-      dismantleSomething(),
-      craft("xbox", 1, homeLocation),
-      craft("orba", 1, homeLocation),
-      // craft("armorring", 1, homeLocation),
-      // craft("resistancering", 1, homeLocation),
-      // craft("froststaff", 1, { map: "main", x: -2, y: 295 }),
-      craft("carrotsword", 1, { map: "main", x: -2, y: 295 }),
-      craft("wingedboots", character.esize - 8, { map: "main", x: -2, y: 295 }),
-      craft("pouchbow", character.esize - 8, { map: "main", x: -2, y: 295 }),
-      craft("elixirdex1", 1, { map: "main", x: -2, y: 295 }),
-      craft("elixirdex2", 1, { map: "main", x: -2, y: 295 }),
-      craft("elixirint1", 1, { map: "main", x: -2, y: 295 }),
-      craft("elixirint2", 1, { map: "main", x: -2, y: 295 }),
-      craft("elixirstr1", 1, { map: "main", x: -2, y: 295 }),
-      craft("elixirstr2", 1, { map: "main", x: -2, y: 295 }),
-      craft("elixirvit1", 1, { map: "main", x: -2, y: 295 }),
-      craft("elixirvit2", 1, { map: "main", x: -2, y: 295 }),
-      craft("cloverstud", 1, { map: "main", x: -2, y: 295 }),
-      craft("scribeorb", 1, { map: "main", x: -2, y: 295 }),
-      craft("glacierseal", 1, { map: "main", x: -2, y: 295 }),
-      // craft("firestaff", character.esize - 6, { map: "main", x: -2, y: 295 }),
-      craft("firestars", character.esize - 6, { map: "main", x: -2, y: 295 }),
-      craft("basketofeggs", 1, homeLocation),
-      craft("lanternshield", 1, { map: "main", x: -2, y: 295 }),
-      !isInventorySorting() && !isInBank() && sellMarkedItems(),
-    ]),
-    300000,
-  );
+function merchantDisposal() {
+  return Promise.allSettled([
+    exchangeSomething(),
+    dismantleSomething(),
+    !isInventorySorting() && !isInBank() && sellMarkedItems(),
+  ]);
+}
+
+/** The bag and bank a craft pass last saw, and when it ran */
+const craftWatch = { signature: "", ranAt: 0 };
+
+/** Runs the craft table when the bag or bank changed, or craftIdleMs passed for the non-item gates */
+function merchantCraft() {
+  // character.bank is only set inside the bank; outside it the bank cannot change
+  const signature = JSON.stringify([character.items, character.bank ?? null]);
+  if (
+    signature === craftWatch.signature &&
+    Date.now() - craftWatch.ranAt < MERCHANT_LOOPS.craftIdleMs
+  )
+    return;
+  craftWatch.signature = signature;
+  craftWatch.ranAt = Date.now();
+
+  return Promise.allSettled([
+    craft("xbox", 1, homeLocation),
+    craft("orba", 1, homeLocation),
+    // craft("armorring", 1, homeLocation),
+    // craft("resistancering", 1, homeLocation),
+    // craft("froststaff", 1, { map: "main", x: -2, y: 295 }),
+    craft("carrotsword", 1, { map: "main", x: -2, y: 295 }),
+    craft("wingedboots", character.esize - 8, { map: "main", x: -2, y: 295 }),
+    craft("pouchbow", character.esize - 8, { map: "main", x: -2, y: 295 }),
+    craft("elixirdex1", 1, { map: "main", x: -2, y: 295 }),
+    craft("elixirdex2", 1, { map: "main", x: -2, y: 295 }),
+    craft("elixirint1", 1, { map: "main", x: -2, y: 295 }),
+    craft("elixirint2", 1, { map: "main", x: -2, y: 295 }),
+    craft("elixirstr1", 1, { map: "main", x: -2, y: 295 }),
+    craft("elixirstr2", 1, { map: "main", x: -2, y: 295 }),
+    craft("elixirvit1", 1, { map: "main", x: -2, y: 295 }),
+    craft("elixirvit2", 1, { map: "main", x: -2, y: 295 }),
+    craft("cloverstud", 1, { map: "main", x: -2, y: 295 }),
+    craft("scribeorb", 1, { map: "main", x: -2, y: 295 }),
+    craft("glacierseal", 1, { map: "main", x: -2, y: 295 }),
+    // craft("firestaff", character.esize - 6, { map: "main", x: -2, y: 295 }),
+    craft("firestars", character.esize - 6, { map: "main", x: -2, y: 295 }),
+    craft("basketofeggs", 1, homeLocation),
+    craft("lanternshield", 1, { map: "main", x: -2, y: 295 }),
+  ]);
+}
+
+/** Respawn, events, gathering, the walk home and emergency banking, one step at a time */
+async function merchantRoute() {
+  if (character.rip) return respawnWhenReady();
 
   // Events outrank chilling
   const hasEventToJoin = !!getEventToJoin() && !isAwaitingParcel();
@@ -453,23 +497,29 @@ setInterval(async function () {
   if (
     (isInvFull() || invJammed) &&
     !isBankTight &&
-    Date.now() - jamStoreAt > JAM_STORE_COOLDOWN &&
-    !isAdvanceSmartMoving &&
-    !smart.moving
-  ) {
-    const lock = takeDuty(DUTY.ERRAND);
-    if (lock) {
-      try {
-        const freeBefore = character.esize;
-        await bankStoreRoutine(true);
-        if (character.esize <= freeBefore) jamStoreAt = Date.now();
-        else invJammed = false;
-      } finally {
-        releaseDuty(lock);
-      }
-    }
-  }
-}, 750);
+    Date.now() - jamStoreAt > JAM_STORE_COOLDOWN
+  )
+    await runErrand(async () => {
+      const freeBefore = character.esize;
+      await bankStoreRoutine(true);
+      if (character.esize <= freeBefore) jamStoreAt = Date.now();
+      else invJammed = false;
+    });
+}
+
+/** Each chore restarts gapMs after its pass ends, mid-walk too, as the old tick did */
+function startMerchantLoops() {
+  const chores = [merchantUpkeep, merchantImprove, merchantDisposal, merchantCraft];
+  for (const cast of [merchantRoute, ...chores])
+    runLoop({
+      skill: cast.name,
+      cast,
+      floorMs: MERCHANT_LOOPS.gapMs,
+      timeoutMs: MERCHANT_LOOPS.timeoutMs,
+      whileMoving: true,
+      whileDead: cast === merchantRoute,
+    });
+}
 
 /**
  * @param {string} [owner] one of DUTY; omitted asks whether anyone holds it
@@ -518,7 +568,7 @@ setInterval(function () {
   if (duty && Date.now() - duty.since > DUTY_STALE_MS) duty = null;
 }, DUTY_WATCHDOG_INTERVAL);
 
-// --- Skills, each on its own runSkillLoop (see startSkillLoops) ---
+// --- Skills, each on its own runLoop (see startSkillLoops) ---
 
 // Merchant's Luck lasts an hour; ours get topped up with half of it left
 const MLUCK_REFRESH_MS = 1800000;
@@ -568,11 +618,11 @@ function getMluckTarget() {
 }
 
 function startSkillLoops() {
-  // runSkillLoop always calls canUse right before cast, so canUse stashes what
+  // runLoop always calls canUse right before cast, so canUse stashes what
   // it approved and cast reuses it instead of recomputing the scan.
   let pendingMluckTarget = null;
 
-  runSkillLoop({
+  runLoop({
     skill: "mluck",
     floorMs: 100,
     whileMoving: true,
@@ -664,16 +714,36 @@ async function settleHomeFirst() {
   while (await settleHome()) await sleep(1000);
 }
 
+/**
+ * Loops a pass that returns its next delay in ms and checks walking and death itself.
+ * @param {() => Promise<number|void>} cast
+ * @param {Object} [options] - runLoop overrides
+ */
+function runSelfPacedLoop(cast, options = {}) {
+  runLoop({
+    skill: cast.name,
+    cast,
+    whileMoving: true,
+    whileDead: true,
+    timeoutMs: Infinity,
+    ...options,
+  });
+}
+
 settleHomeFirst().finally(() => {
-  syncBankData();
-  bankLoop();
-  lureMechaGnome();
-  dragEnt();
-  cavalryOneeyeLoop();
-  merchantAttackLoop();
-  merchantScoutingLoop();
+  runSelfPacedLoop(syncBankData);
+  runSelfPacedLoop(bankLoop, {
+    canUse: isBankRunDue,
+    floorMs: BANK_IDLE_POLL_MS,
+  });
+  runSelfPacedLoop(lureMechaGnome);
+  runSelfPacedLoop(dragEnt);
+  runSelfPacedLoop(cavalryOneeyeLoop);
+  runSelfPacedLoop(merchantAttackLoop, { nextDelayMs: getLoopInterval });
+  runSelfPacedLoop(merchantScoutingLoop);
 });
 startSkillLoops();
+startMerchantLoops();
 
 // Register secondhands event handler
 parent.socket.on("secondhands", secondhandsHandler);

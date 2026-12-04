@@ -218,17 +218,12 @@ async function fetchExchangeStock() {
   const slots = getExchangeStockSlots(entry);
   if (!slots.length) return;
 
-  const lock = takeDuty(DUTY.ERRAND);
-  if (!lock) return;
-
-  try {
+  await runErrand(async () => {
     await equipBroom();
     const before = getTotalQuantityOf(entry.name);
     await retrieveAll(slots, true);
     if (getTotalQuantityOf(entry.name) <= before) exchangeFetchAt = Date.now();
-  } finally {
-    releaseDuty(lock);
-  }
+  });
 }
 
 async function exchangeSomething() {
@@ -248,11 +243,7 @@ async function exchangeSomething() {
   const npc = getExchangeNpc(entry);
   if (!npc) return isInBank() ? undefined : exchangeFrom(slot);
 
-  if (isAdvanceSmartMoving || smart.moving) return;
-  const lock = takeDuty(DUTY.ERRAND);
-  if (!lock) return;
-
-  try {
+  await runErrand(async (lock) => {
     await equipBroom();
     await advanceSmartMove(find_npc(npc));
 
@@ -261,7 +252,5 @@ async function exchangeSomething() {
       if (!(await exchangeFrom(getExchangeSlot(entry)))) break;
       renewDuty(lock);
     }
-  } finally {
-    releaseDuty(lock);
-  }
+  });
 }

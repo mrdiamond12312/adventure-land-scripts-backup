@@ -492,38 +492,47 @@ own `character`, so CODE reads it as `parent.character.home`; the runner's proxy
 caracAL evaluates `game.js` too. `settleHome` uses it (see below), and `HOME_SERVER` is still what
 the policies check.
 
-## TODO: the merchant tick wants to be per-concern loops (`basic_merchant.5.js`)
+## Merchant loops: one per concern, one walker at a time (`basic_merchant.5.js`)
 
-Not done — recorded so the next person doesn't have to rediscover the shape.
+The old 750ms `setInterval` awaited one `Promise.allSettled` of every craft, compound, upgrade,
+exchange, dismantle and sell under a 5-minute ceiling. It had two faults, the same two
+`runLoop` fixed for the fighters: everything ran at the pace of the slowest member (a craft
+walking to Leo held up compounding and selling), and a slow pass overlapped itself, so hundreds of
+passes could be in flight at once.
 
-The 750ms `setInterval` in basic_merchant.5.js has no overlap lock, and its body awaits
-`withTimeout(Promise.allSettled([...twenty crafts, compound, upgrade, exchange, dismantle,
-sells...]), 300000)`. Two problems, the same two that `runSkillLoop` was built to solve for the
-fighters (see "Splitting a class into attack loop + per-skill loops"):
+`startMerchantLoops()` replaces it, at the bottom of the file next to `startSkillLoops()`:
 
-- **Everything runs at the pace of the slowest member.** One craft that has to walk to the
-  craftsman holds the entire `allSettled`, so compounding, selling and equip all wait on it —
-  exactly the `fight()` bundling problem, one layer up.
-- **A slow pass overlaps itself.** At 750ms against a ceiling of five minutes, hundreds of
-  invocations can be in flight at once. Most sub-routines bail early on their own guards
-  (`isOnDuty()`, `character.q.*`, `inventoryLock`), which is why this has
-  been survivable rather than catastrophic, but those guards are each protecting one routine — no
-  one is bounding the total.
+- `merchantUpkeep`: stand open/close, scare, `sortInv`, computer, heal request, equip.
+- `merchantImprove`: `freeBagSlotForWork`, then `compoundInv` + `upgradeInv`/`probeLuckySlot`.
+- `merchantDisposal`: exchange, dismantle, sell.
+- `merchantCraft`: the craft table. Its bookkeeping scans the bag and every bank slot for ~20
+  recipes, so a pass only runs when the bag or bank (a JSON signature) changed, or every
+  `craftIdleMs` (5s), which covers gates that are not items: duty, gathering, gold, standing at Leo.
+- `merchantRoute`: handles events, dungeon opening, gathering, `moveHome` and emergency banking, one step at a time.
 
-**The shape to move to**, mirroring `runSkillLoop`: one self-rescheduling loop per concern, each
-with its own cadence and its own lock released in a `finally` —
+All five are `runLoop`s (renamed from `runSkillLoop`, as it now drives chores too): the next pass
+starts 100ms after the last one ends (`MERCHANT_LOOPS.gapMs`). `whileMoving: true` because the
+stand close needs to run mid-walk; `whileDead` only on `merchantRoute`, which respawns; and a
+5-minute `timeoutMs`, since at the 1s default a craft walk would time out and the next pass would
+start while the walk was still going.
 
-- `craftLoop` — the craft table, slow cadence (they mostly no-op on ingredients anyway).
-- `improveLoop` — `compoundInv` + `upgradeInv`, which already hold `lockInventory("mutate")`.
-- `disposalLoop` — `sell`, `dismantleSomething`, `exchangeSomething`.
-- `upkeepLoop` — stand open/close, `equipBatch`, `sortInv`, potion top-up, `scareAwayMobs`.
-- Leave the gathering/`moveHome`/emergency-banking tail where it is; it is already sequential and
-  duty-aware.
+**The boot loops run on `runLoop` too.** `syncBankData`, `bankLoop`, `lureMechaGnome`, `dragEnt`,
+`cavalryOneeyeLoop`, `merchantAttackLoop` and `merchantScoutingLoop` return their next delay
+instead of calling `setTimeout` on themselves: `runLoop` takes a number a pass resolves as the
+delay before the next one (an explicit `nextDelayMs` still wins, and no existing cast resolves a
+number). They keep `whileMoving`/`whileDead` on, since each checks
+walking and death itself, and `timeoutMs: Infinity`: a lure, drag or scout sweep runs for minutes,
+and a timeout would start the next pass mid-walk. `bankLoop` keeps its early wake by polling:
+`scheduleNextBankRun` only records `bankSchedule`, and the loop checks `isBankRunDue` every
+`BANK_IDLE_POLL_MS`.
 
-The generic driver already exists and is class-agnostic — `runSkillLoop` with a made-up `skill`
-name and a `floorMs` is exactly the "fixed-interval, awaited, non-overlapping" primitive these
-need (that is how the fighters' `"gear"` and `"strategy"` loops work). Reuse it rather than
-writing a fifth bespoke `setInterval`.
+**Walks never overlap.** Every walk a loop starts goes through the `ERRAND` duty, and the duty is
+taken in the same synchronous step as the `smart.moving`/`isAdvanceSmartMoving` check.
+`runErrand(walk)` is that gate for craft, dismantle, exchange, exchange stock fetching and the emergency bank store.
+`takeDuty` also refuses while gathering, so an errand never cancels a gather walk. `moveHome` and
+the gather walks check `isOnDuty()` (and `moveHome` also checks the movement flags) right before
+they move, so they stay out of an errand. A craft standing next to Leo, or one using a computer,
+crafts without the duty because it doesn't move.
 
 ## smartMove sessions and magiport (`strategic_smart_move.21.js`)
 
@@ -1066,7 +1075,7 @@ slept a full cycle on top of the reply wait: ping + 248ms, about 2.8/s at 100ms 
 through to the exact wait. One limit is left: `fight()` awaits the attack reply, so a ping above the
 cycle caps the rate at `1 / ping`.
 
-## Splitting a class into attack loop + per-skill loops (`runSkillLoop`)
+## Splitting a class into attack loop + per-skill loops (`runLoop`)
 
 **The problem.** The original per-class `fight()` bundled the attack *and* every skill into one
 `promisesToAwait` array and did `await Promise.allSettled(promisesToAwait)`. The main loop's
@@ -1076,7 +1085,7 @@ re-fire the attack the instant `ms_to_next_skill("attack")` elapses, but a singl
 server round-trip exceeds the attack cooldown holds the whole loop and the attack lands late. Done
 per class (mage, priest, warrior so far; archer/ranger/rogue still to do).
 
-**The fix — one loop per skill, keyed on that skill's own cooldown.** `runSkillLoop({ skill,
+**The fix — one loop per skill, keyed on that skill's own cooldown.** `runLoop({ skill,
 canUse, cast, floorMs, timeoutMs })` (basic_function_loop.45.js) drives a single skill, independent of
 the attack loop and of every other skill:
 - Reschedules on `Math.max(ms_to_next_skill(skill), floorMs)` — wakes exactly when the skill is
@@ -1106,7 +1115,7 @@ and a normal strategy can dress the same class differently. Gear was moved back 
 what leaves the strategy files is only the **skills**. Every class now runs the warrior's shape:
 
 ```js
-runSkillLoop({ skill: "strategy", floorMs: 100, canUse: () => true,
+runLoop({ skill: "strategy", floorMs: 100, canUse: () => true,
                cast: () => currentStrategy(get_target()) });
 ```
 
@@ -1119,7 +1128,7 @@ loses nothing. `calculateRangerItems` does *not*: it reads the whole shot list (
 `cooperative`) to choose poucher vs. firebow, which is why the ranger needed the plan object below
 rather than a bare `get_target()`.
 
-**Wiring.** Define `startSkillLoops()` (kicks off one `runSkillLoop` per skill) and call it
+**Wiring.** Define `startSkillLoops()` (kicks off one `runLoop` per skill) and call it
 alongside `mainLoop()` in *both* the `parent.caracAL` `.then()` and the native
 `if (!parent.caracAL)` branch. Extracted `canUse`/`cast` conditions must be verbatim copies of the
 old inline guards — the reschedule keying replaces the old `is_on_cooldown`/`ms_to_next_skill===0`
@@ -1128,7 +1137,7 @@ checks, so those can drop, but nothing else should change.
 ### Healing classes (priest): heal *shares* the attack cooldown
 
 `use_skill("heal")` consumes the same cooldown as `attack()`, so heal and attack are mutually
-exclusive — one or the other per tick — and **heal cannot go on its own `runSkillLoop`** (two
+exclusive — one or the other per tick — and **heal cannot go on its own `runLoop`** (two
 loops keyed on the same cooldown would steal it from each other). Heal stays in `fight()`, which
 becomes an explicit *decide-then-act*:
 
@@ -1174,13 +1183,13 @@ waiting, so the ghost is healed with what is in hand rather than the action loop
 
 The split is deliberately *by intent*, not by "is it a cooldown skill":
 
-- **Reactive skills → their own `runSkillLoop`** in `startSkillLoops`: `warcry`, `hardshell`,
+- **Reactive skills → their own `runLoop`** in `startSkillLoops`: `warcry`, `hardshell`,
   `stomp`, `scare`, and a **defensive-only** `taunt`. `getTauntTarget()` returns *only* the
   ally-rescue target (peel a mob off a party member, or grab a weak current target attacking one) —
   it does **not** do the strategic pull-taunt.
 - **Strategic/proactive skills stay in `pull_strategy.13.js` / `normal_strategy.12.js`**: gear plus
   the pull-only `agitate` and pull-`taunt`. They're driven on a fixed ~100ms cadence by a
-  `runSkillLoop({ skill: "strategy", floorMs: 100, canUse: () => true, cast: () =>
+  `runLoop({ skill: "strategy", floorMs: 100, canUse: () => true, cast: () =>
   currentStrategy(get_target()) })` — i.e. the "gear loop" was generalised to just call
   `currentStrategy`, so all strategy-owned skills tick together off the attack loop. This keeps the
   farming/pulling policy in one place (the strategy files) instead of scattering it into the class
@@ -1287,11 +1296,11 @@ commented-out interval it replaced, which is what leaves an egg trail rather tha
 ## Skill loops must opt in to running while smart-moving (`whileMoving`)
 
 **The regression.** Skills used to live inside `fight()`, which `mainLoop` skipped by throwing
-`{ cause: "smart_move" }` before target selection. Moving them to `runSkillLoop` silently removed
+`{ cause: "smart_move" }` before target selection. Moving them to `runLoop` silently removed
 that guard — every detached skill started firing mid-path (scares, taunts, curses, gear swaps
 during a `smart_move`).
 
-The guard belongs in `runSkillLoop` itself, defaulting to **blocked**, with an opt-in:
+The guard belongs in `runLoop` itself, defaulting to **blocked**, with an opt-in:
 
 ```js
 const isMovingControlled = (smart.moving || isAdvanceSmartMoving) && !smartmoveDebug;
@@ -1338,7 +1347,7 @@ unfindable path, which used to skip the reset and leave every later travel move 
 
 ## `canUse` stashes what `cast` uses
 
-`runSkillLoop` calls `canUse()` immediately before `cast()`, so `cast` must **never** recompute the
+`runLoop` calls `canUse()` immediately before `cast()`, so `cast` must **never** recompute the
 target — that re-runs the whole scan a second time every tick. Compute once in `canUse`, stash in a
 closure `let pending*` declared at the top of `startSkillLoops`, read it in `cast`:
 
@@ -3973,7 +3982,7 @@ trip's path, so aiming stays off trips. Every cast on the shared attack cooldown
   since cupid heals whatever it hits. The cupid swap itself still waits for the gear loop, which
   does not run on trips.
 
-The loop paces on `getLoopInterval` (`runSkillLoop`'s `nextDelayMs`), like `mainLoop`: idle checks
+The loop paces on `getLoopInterval` (`runLoop`'s `nextDelayMs`), like `mainLoop`: idle checks
 no more often than ~250ms, but exactly on the attack cooldown when it is sooner. It does nothing
 while channeling (`canActOnAttackCooldown` checks `character.c`), and `shouldAttack` refuses during
 `c.town` for every class, since any action cancels the town channel. Errors go through

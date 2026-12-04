@@ -69,7 +69,7 @@ into shared ones, so the classes stopped keeping their own copies of the same lo
 - Area attacks check what they would *wake up* first (`hasUntargetedMonsterAround`). A monster nobody is
   holding yet is a monster you are about to aggro, and the ones that `burn` or `stone` never count as
   harmless
-- Skills run on their own loops now (`runSkillLoop`) instead of one big `fight()` per class -- `canUse`
+- Skills run on their own loops now (`runLoop`) instead of one big `fight()` per class -- `canUse`
   decides and `cast` acts, and a skill can opt in to firing while smart moving with `whileMoving`
 - Movement was rewritten (`strategic_smart_move` / `advance_smart_move`) -- it tracks the move as a
   session it can cancel, uses the mage for `blink`/magiport when he is online, and recovers from the

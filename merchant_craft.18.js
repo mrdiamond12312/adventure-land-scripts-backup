@@ -411,18 +411,19 @@ async function craft(item, craftQuantity = 1, place = find_npc("craftsman")) {
   }
 
   if (isEnoughIngredients) {
+    const craftAll = async () => {
+      for (let trial = 0; trial < craftQuantity; trial++) await auto_craft(item);
+    };
     if (haveAComputer()) {
       // The bank refuses the craft; the tick walks us out and the computer does the rest
       if (isInBank()) return;
-    } else if (
-      !isAdvanceSmartMoving &&
-      !smart.moving &&
-      get_nearest_npc()?.name !== "Leo"
-    ) {
-      await advanceSmartMove(place, { useBlink: false, useMagiport: false });
+    } else if (get_nearest_npc()?.name !== "Leo") {
+      return runErrand(async () => {
+        await advanceSmartMove(place, { useBlink: false, useMagiport: false });
+        await craftAll();
+      });
     }
 
-    for (let trial = 0; trial < craftQuantity; trial++) await auto_craft(item);
-    return;
+    return craftAll();
   }
 }

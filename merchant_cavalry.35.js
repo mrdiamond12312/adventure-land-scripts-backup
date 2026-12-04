@@ -102,9 +102,10 @@ function msUntilCavalryRun() {
   return Math.max(0, cavalryCooldownMs(), getCavalryMobReadyAt() - Date.now());
 }
 
-function scheduleCavalryLoop() {
+/** @returns {number} ms until cavalryOneeyeLoop should look again */
+function nextCavalryDelay() {
   const waitMs = Math.max(CAVALRY_IDLE_MS, msUntilCavalryRun());
-  setTimeout(cavalryOneeyeLoop, Math.min(waitMs, CAVALRY_MAX_WAIT_MS));
+  return Math.min(waitMs, CAVALRY_MAX_WAIT_MS);
 }
 
 /** @returns {boolean} whether the bag holds what the server asks for */
@@ -453,10 +454,10 @@ async function cavalryOneeyeLoop() {
     isCavalryProbeUnsafe() ||
     !(await probeCavalryCooldown())
   )
-    return scheduleCavalryLoop();
+    return nextCavalryDelay();
 
   const lock = takeDuty(DUTY.CAVALRY);
-  if (!lock) return scheduleCavalryLoop();
+  if (!lock) return nextCavalryDelay();
   const keepAlive = setInterval(() => renewDuty(lock), DUTY_WATCHDOG_INTERVAL);
 
   try {
@@ -466,6 +467,6 @@ async function cavalryOneeyeLoop() {
   } finally {
     clearInterval(keepAlive);
     releaseDuty(lock);
-    scheduleCavalryLoop();
   }
+  return nextCavalryDelay();
 }

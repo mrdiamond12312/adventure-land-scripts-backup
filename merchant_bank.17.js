@@ -466,7 +466,7 @@ function storeAll(entries) {
 
 /**
  * Retrieves an item from the bank by name and optional level.
- * Navigates to the floor the item lives on, which a caller on the 750ms tick
+ * Navigates to the floor the item lives on, which a caller on the merchant loops
  * must opt out of with travel:false — it relocates the character.
  * @param {string} searchId
  * @param {number} [level=0] - if 0, matches any level
@@ -1168,7 +1168,7 @@ function shouldSellItem(item) {
 }
 
 /**
- * Sells every bag item the predicate picks. The 750ms tick leaves it at
+ * Sells every bag item the predicate picks. The disposal loop leaves it at
  * isSaleableItem, so only purgeBank's own pass may reach purgeable surplus.
  * @param {(item: object) => boolean} [predicate=isSaleableItem]
  */
@@ -1590,26 +1590,29 @@ function shouldWakeBankEarly() {
   return !hasBagUpgradeWork() || isInvFull(RETRIEVE_SCROLL_SLOTS) || spare > 0;
 }
 
+/** When bankLoop is next due, and the earliest it may run should shouldWakeBankEarly agree */
+const bankSchedule = { dueAt: 0, earliestAt: 0 };
+
 /**
- * Re-runs bankLoop after delay, or early once shouldWakeBankEarly agrees.
+ * Sets bankLoop's next run to after delay, or early once shouldWakeBankEarly agrees.
  * @param {number} delay
  * @param {boolean} allowEarly - whether the last visit made any progress
  */
 function scheduleNextBankRun(delay, allowEarly) {
-  if (!allowEarly) return setTimeout(bankLoop, delay);
-
   const now = Date.now();
-  const earliest = now + Math.min(delay, BANK_MIN_DELAY);
-  const due = now + delay;
+  bankSchedule.dueAt = now + delay;
+  bankSchedule.earliestAt = allowEarly
+    ? now + Math.min(delay, BANK_MIN_DELAY)
+    : bankSchedule.dueAt;
+}
 
-  const poll = () => {
-    const at = Date.now();
-    if (at >= due || (at >= earliest && shouldWakeBankEarly()))
-      return bankLoop();
-    setTimeout(poll, BANK_IDLE_POLL_MS);
-  };
-
-  setTimeout(poll, BANK_IDLE_POLL_MS);
+/** @returns {boolean} whether bankLoop's polling loop should run it now */
+function isBankRunDue() {
+  const at = Date.now();
+  return (
+    at >= bankSchedule.dueAt ||
+    (at >= bankSchedule.earliestAt && shouldWakeBankEarly())
+  );
 }
 
 async function bankLoop() {
@@ -1617,15 +1620,15 @@ async function bankLoop() {
   let pulled = false;
   let freed = 0;
 
-  if (isAwaitingParcel() && !hasVisitedBank) return setTimeout(bankLoop, 5_000);
+  if (isAwaitingParcel() && !hasVisitedBank) return scheduleNextBankRun(5_000);
   // A strike right after a hop goes ahead of the first bank walk
-  if (!hasVisitedBank && isWitchBrewDue()) return setTimeout(bankLoop, 5_000);
+  if (!hasVisitedBank && isWitchBrewDue()) return scheduleNextBankRun(5_000);
   // A due or running gather goes first; a bag too full to gather banks anyway
-  if (hasVisitedBank && shouldGoChilling()) return setTimeout(bankLoop, 5_000);
+  if (hasVisitedBank && shouldGoChilling()) return scheduleNextBankRun(5_000);
 
   // An event fight holds the duty too, so banking waits for it to end
   const lock = takeDuty(DUTY.ERRAND);
-  if (!lock) return setTimeout(bankLoop, 5_000);
+  if (!lock) return scheduleNextBankRun(5_000);
 
   try {
     // First run: build item level map then fetch items; one floor reads every pack
@@ -1689,7 +1692,6 @@ const syncBankData = async () => {
     );
   } catch (error) {
     console.error("Sync failed:", error);
-  } finally {
-    setTimeout(syncBankData, 60_000);
   }
+  return 60_000;
 };

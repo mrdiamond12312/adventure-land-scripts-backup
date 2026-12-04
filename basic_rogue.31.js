@@ -121,7 +121,7 @@ function getRogueCast() {
     );
 }
 
-// --- Skills, each on its own runSkillLoop (see startSkillLoops) ---
+// --- Skills, each on its own runLoop (see startSkillLoops) ---
 
 /**
  * Nearby character (self included) whose rogue speed is missing or expiring,
@@ -295,7 +295,7 @@ function isAttackNear(skill) {
 }
 
 function startSkillLoops() {
-  // runSkillLoop always calls canUse right before cast, so canUse stashes what
+  // runLoop always calls canUse right before cast, so canUse stashes what
   // it approved and cast reuses it instead of recomputing the scans.
   let pendingRspeedBuffee = null;
   let pendingFollowUpSkill = undefined;
@@ -304,7 +304,7 @@ function startSkillLoops() {
   runActionLoop(getRogueCast);
 
   // equipBatch's penalty budget keeps it off a pending shot. Trips included.
-  runSkillLoop({
+  runLoop({
     skill: "gear",
     floorMs: 50,
     whileMoving: true,
@@ -312,7 +312,7 @@ function startSkillLoops() {
     cast: () => equipClassGear(get_target()),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "rspeed",
     whileMoving: true,
     canUse: () => {
@@ -330,7 +330,7 @@ function startSkillLoops() {
 
   // Keyed on quickstab so the loop paces off that cooldown for either weapon.
   // Held near the attack so getRogueCast sends it under the candy swap.
-  runSkillLoop({
+  runLoop({
     skill: "quickstab",
     canUse: () => {
       pendingFollowUpSkill = getFollowUp(get_target());
@@ -345,7 +345,7 @@ function startSkillLoops() {
     cast: () => castFollowUp(pendingFollowUpSkill, get_target()),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "mentalburst",
     canUse: () => {
       pendingBurstTarget = getMentalBurstTarget();

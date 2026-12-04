@@ -110,24 +110,27 @@ function ms_to_next_skill(skill) {
 }
 
 /**
- * Self-rescheduling loop for one skill, decoupled from the attack loop.
- * Reschedules on `ms_to_next_skill(skill)` (floored by `floorMs`); a non-skill
- * name makes it a fixed `floorMs` loop.
- * @param {string} skill - skill name to key the cooldown on
- * @param {() => boolean} canUse - whether to cast this tick
- * @param {() => Promise} cast - issues the skill; awaited to avoid double-casts
+ * Self-rescheduling loop for one skill or chore; the next pass starts only once
+ * the last one ends. Reschedules on `ms_to_next_skill(skill)` (floored by
+ * `floorMs`); a non-skill name makes it a fixed `floorMs` loop.
+ * @param {string} skill - skill name to key the cooldown on, or the chore's name
+ * @param {() => boolean} [canUse] - whether to cast this tick; always, when omitted
+ * @param {() => Promise} cast - issues the skill; awaited to avoid double-casts.
+ *   A number it resolves is the delay before the next pass
+ * @param {number} [timeoutMs=1000] - how long a pass is awaited; Infinity awaits it to the end
  * @param {() => number} [nextDelayMs] - overrides the reschedule delay
  */
 // Skills used to sit in fight(), which mainLoop skipped while smart moving, so
 // loops stay silent then too. whileMoving opts back in the ones that used to
 // run from their own loop or before mainLoop's smart_move throw.
-function runSkillLoop({
+function runLoop({
   skill,
-  canUse,
+  canUse = () => true,
   cast,
   floorMs = 100,
   timeoutMs = 1000,
   whileMoving = false,
+  whileDead = false,
   nextDelayMs,
 }) {
   let timer;
@@ -135,25 +138,31 @@ function runSkillLoop({
 
   async function loop() {
     isRunning = true;
+    let result;
     try {
       const isMovingControlled =
         (smart.moving || isAdvanceSmartMoving) && !smartmoveDebug;
 
       // A paused cave refuses every action
       if (
-        !character.rip &&
+        (whileDead || !character.rip) &&
         !character.cave?.paused &&
         (whileMoving || !isMovingControlled) &&
         canUse()
       )
-        await withTimeout(cast(), timeoutMs);
+        result = await (Number.isFinite(timeoutMs)
+          ? withTimeout(cast(), timeoutMs)
+          : cast());
     } catch (e) {
-      console.log(`[skillLoop:${skill}]`, e);
+      console.log(`[loop:${skill}]`, e);
     } finally {
       isRunning = false;
       timer = setTimeout(
         loop,
-        nextDelayMs?.() ?? Math.max(ms_to_next_skill(skill), floorMs),
+        nextDelayMs?.() ??
+          (typeof result === "number"
+            ? result
+            : Math.max(ms_to_next_skill(skill), floorMs)),
       );
     }
   }
@@ -209,7 +218,7 @@ function getKissTarget() {
 function startCosmeticSkillLoops() {
   let pendingKissTarget = null;
 
-  runSkillLoop({
+  runLoop({
     skill: "makeawish",
     floorMs: 1000,
     whileMoving: true,
@@ -218,7 +227,7 @@ function startCosmeticSkillLoops() {
     cast: () => use_skill("makeawish"),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "ikissyou",
     floorMs: 1000,
     whileMoving: true,
@@ -233,7 +242,7 @@ function startCosmeticSkillLoops() {
     },
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "drop_egg",
     whileMoving: true,
     canUse: () =>
@@ -244,7 +253,7 @@ function startCosmeticSkillLoops() {
   });
 
   for (const skill of ["hearts_single", "sinisterlaugh"]) {
-    runSkillLoop({
+    runLoop({
       skill,
       floorMs: 1000,
       whileMoving: true,

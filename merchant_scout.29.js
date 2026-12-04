@@ -148,10 +148,8 @@ async function merchantScoutingLoop() {
     shouldGoChilling() ||
     serverCurrentlyHasLiveEvent() ||
     isCaveRunOpen()
-  ) {
-    setTimeout(merchantScoutingLoop, SCOUT_CONFIG.REJECT_TIMEOUT);
-    return;
-  }
+  )
+    return SCOUT_CONFIG.REJECT_TIMEOUT;
 
   let nextDelay = SCOUT_CONFIG.NEXT_TICK;
 
@@ -200,6 +198,6 @@ async function merchantScoutingLoop() {
   } finally {
     releaseDuty(lock);
     clearInterval(scoutSweepInterval);
-    setTimeout(merchantScoutingLoop, nextDelay);
   }
+  return nextDelay;
 }

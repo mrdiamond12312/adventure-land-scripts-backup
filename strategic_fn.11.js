@@ -3012,7 +3012,7 @@ function runActionLoop(
   { canAct = canActOnAttackCooldown, nextDelayMs = getLoopInterval } = {},
 ) {
   let pendingCast;
-  wakeActionLoop = runSkillLoop({
+  wakeActionLoop = runLoop({
     skill: "attack",
     whileMoving: true,
     nextDelayMs,

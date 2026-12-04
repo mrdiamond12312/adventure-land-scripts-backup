@@ -99,7 +99,7 @@ function getMageCast() {
   };
 }
 
-// --- Skills, each on its own runSkillLoop (see startSkillLoops) ---
+// --- Skills, each on its own runLoop (see startSkillLoops) ---
 
 // Ally worth energizing: needs the mana, and we have spare to give.
 // (Self-energize is paired with the attack in getMageCast, not here.)
@@ -128,7 +128,7 @@ function getReflectionBuffee() {
 }
 
 function startSkillLoops() {
-  // runSkillLoop always calls canUse right before cast, so canUse stashes what
+  // runLoop always calls canUse right before cast, so canUse stashes what
   // it approved and cast reuses it instead of recomputing the scans.
   let pendingEnergizeBuffee = null;
   let pendingEnergizeMp = 1;
@@ -141,7 +141,7 @@ function startSkillLoops() {
 
   // Gear, trips included, on a fixed cadence decoupled from the attack loop.
   // Keeps the native mover's broom on for the trip.
-  runSkillLoop({
+  runLoop({
     skill: "gear",
     floorMs: 100,
     whileMoving: true,
@@ -150,14 +150,14 @@ function startSkillLoops() {
   });
 
   // Pull skills (cburst), never on a trip
-  runSkillLoop({
+  runLoop({
     skill: "pullSkills",
     floorMs: 100,
     canUse: () => currentStrategy === usePullStrategies,
     cast: () => usePullSkills(),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "energize",
     canUse: () => {
       if (is_on_cooldown("energize")) return false;
@@ -180,7 +180,7 @@ function startSkillLoops() {
       ),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "reflection",
     canUse: () => {
       if (
@@ -196,7 +196,7 @@ function startSkillLoops() {
 
   // scare: shake off mobs on a tanky target. Pull mode additionally requires
   // the mage to actually be hurt before bailing.
-  runSkillLoop({
+  runLoop({
     skill: "scare",
     canUse: () => {
       if (isHoldingBait()) return true;

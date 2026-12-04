@@ -19,7 +19,7 @@ async function lureMechaGnome() {
     ) &&
       !isMyPriestOnline())
   ) {
-    return setTimeout(lureMechaGnome, nextDelay);
+    return nextDelay;
   }
 
   // LURE also stops scareAwayMobs
@@ -94,8 +94,8 @@ async function lureMechaGnome() {
     console.error(e);
   } finally {
     releaseDuty(lock);
-    setTimeout(lureMechaGnome, nextDelay);
   }
+  return nextDelay;
 }
 
 //// Ent luring — runs as its own scheduler, same shape as lureMechaGnome above.
@@ -468,10 +468,8 @@ async function dragEnt() {
     isCaveRunOpen() ||
     !isMyPriestOnline() ||
     hasMaxEntsEngagedAtSpawn()
-  ) {
-    setTimeout(dragEnt, 10_000);
-    return;
-  }
+  )
+    return 10_000;
 
   let nextDelay = 10_000;
 
@@ -495,6 +493,6 @@ async function dragEnt() {
     clearInterval(keepAlive);
     releaseDuty(lock);
     set("luringMobType", undefined);
-    setTimeout(dragEnt, nextDelay);
   }
+  return nextDelay;
 }

@@ -187,7 +187,7 @@ function tendParty(target) {
   set_message(`Moving to ${approaching.name}`);
 }
 
-// --- Skills, each on its own runSkillLoop (see startSkillLoops) ---
+// --- Skills, each on its own runLoop (see startSkillLoops) ---
 
 // Below this hp a mob dies too fast for the curse to pay for its mp
 const CURSE_HP_THRESHOLD = 15_000;
@@ -480,7 +480,7 @@ function getZapTarget() {
 }
 
 function startSkillLoops() {
-  // runSkillLoop always calls canUse right before cast, so canUse stashes what
+  // runLoop always calls canUse right before cast, so canUse stashes what
   // it approved and cast reuses it instead of recomputing the scans.
   let pendingCurseTarget = null;
   let pendingAbsorbTarget = null;
@@ -492,7 +492,7 @@ function startSkillLoops() {
   });
 
   // Gear, trips included, on a fixed cadence decoupled from the action loop
-  runSkillLoop({
+  runLoop({
     skill: "gear",
     floorMs: 100,
     whileMoving: true,
@@ -500,7 +500,7 @@ function startSkillLoops() {
     cast: () => equipClassGear(getHealee() ?? get_target()),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "curse",
     canUse: () => {
       pendingCurseTarget = getCurseTarget();
@@ -509,7 +509,7 @@ function startSkillLoops() {
     cast: () => use_skill("curse", pendingCurseTarget),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "darkblessing",
     canUse: () =>
       character.mp > G.skills["darkblessing"].mp &&
@@ -518,14 +518,14 @@ function startSkillLoops() {
     cast: () => use_skill("darkblessing"),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "partyheal",
     whileMoving: true,
     canUse: () => shouldPartyHeal(),
     cast: () => use_skill("partyheal"),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "absorb",
     whileMoving: true,
     canUse: () => {
@@ -535,21 +535,21 @@ function startSkillLoops() {
     cast: () => use_skill("absorb", pendingAbsorbTarget),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "scare",
     canUse: () => shouldPriestScare(),
     cast: () => scareAwayMobs(),
   });
 
   // Same danger as the warrior's hardshell
-  runSkillLoop({
+  runLoop({
     skill: "shelter",
     canUse: () =>
       avgDmgTaken(character) > 500 && character.hp < character.max_hp * 0.5,
     cast: () => useShelter(),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "zapperzap",
     floorMs: 50,
     whileMoving: true,

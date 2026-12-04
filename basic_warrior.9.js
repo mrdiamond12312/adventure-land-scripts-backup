@@ -186,7 +186,7 @@ async function cleaveLoop() {
   }
 }
 
-// --- Skills, each on its own runSkillLoop (see startSkillLoops) ---
+// --- Skills, each on its own runLoop (see startSkillLoops) ---
 
 /**
  * Defensive taunt target only: a portal mob to hold, a mob to peel off an
@@ -272,14 +272,14 @@ function shouldWarriorScare() {
 }
 
 function startSkillLoops() {
-  // runSkillLoop always calls canUse right before cast, so canUse stashes what
+  // runLoop always calls canUse right before cast, so canUse stashes what
   // it approved and cast reuses it instead of recomputing the scans.
   let pendingTauntTarget = null;
 
   runActionLoop(getWarriorCast);
 
   // Gear, trips included, on a fixed cadence decoupled from the attack loop
-  runSkillLoop({
+  runLoop({
     skill: "gear",
     floorMs: 50,
     whileMoving: true,
@@ -288,14 +288,14 @@ function startSkillLoops() {
   });
 
   // Pull skills (agitate, pull-taunt), never on a trip
-  runSkillLoop({
+  runLoop({
     skill: "pullSkills",
     floorMs: 50,
     canUse: () => currentStrategy === usePullStrategies,
     cast: () => usePullSkills(),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "warcry",
     canUse: () =>
       character.mp > G.skills["warcry"].mp &&
@@ -304,7 +304,7 @@ function startSkillLoops() {
     cast: () => use_skill("warcry"),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "hardshell",
     canUse: () =>
       character.mp > G.skills["hardshell"].mp &&
@@ -313,7 +313,7 @@ function startSkillLoops() {
     cast: () => use_skill("hardshell"),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "stomp",
     canUse: () => {
       const hasBasher = locate_item("basher") !== -1;
@@ -337,7 +337,7 @@ function startSkillLoops() {
     cast: () => warriorStomp(),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "taunt",
     canUse: () => {
       pendingTauntTarget = getTauntTarget();
@@ -346,19 +346,19 @@ function startSkillLoops() {
     cast: () => use_skill("taunt", pendingTauntTarget),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "agitate",
     canUse: () => shouldAgitateBossBack(),
     cast: () => use_skill("agitate"),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "scare",
     canUse: () => shouldWarriorScare(),
     cast: () => scareAwayMobs(),
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "charge",
     whileMoving: true,
     canUse: () =>

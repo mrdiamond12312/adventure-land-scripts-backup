@@ -324,7 +324,7 @@ function getRangerCast() {
   };
 }
 
-// --- Skills, each on its own runSkillLoop (see startSkillLoops) ---
+// --- Skills, each on its own runLoop (see startSkillLoops) ---
 
 // Below this hp a mob dies too fast for the mark to pay for its mp
 const MARK_HP_THRESHOLD = 15_000;
@@ -443,7 +443,7 @@ function getSuperShotTarget() {
 }
 
 function startSkillLoops() {
-  // runSkillLoop always calls canUse right before cast, so canUse stashes what
+  // runLoop always calls canUse right before cast, so canUse stashes what
   // it approved and cast reuses it instead of recomputing the scans.
   let pendingPlan = null;
   let pendingMarkTarget = null;
@@ -453,7 +453,7 @@ function startSkillLoops() {
 
   // Gear, trips included. Exception: cupid left in hand with no one to heal
   // jumps the queue, so the ranger is not shooting mobs with a heal bow.
-  runSkillLoop({
+  runLoop({
     skill: "gear",
     floorMs: 100,
     whileMoving: true,
@@ -471,7 +471,7 @@ function startSkillLoops() {
   });
 
   // Own loop to narrow the gap between marks (was the TODO in fight).
-  runSkillLoop({
+  runLoop({
     skill: "huntersmark",
     canUse: () => {
       if (isCupidEquipped()) return false;
@@ -482,7 +482,7 @@ function startSkillLoops() {
   });
 
   // Cupid in hand turns supershot into the emergency heal; a bow shoots mobs.
-  runSkillLoop({
+  runLoop({
     skill: "supershot",
     canUse: () => {
       const isEmergencyHeal = isCupidEquipped();
@@ -506,7 +506,7 @@ function startSkillLoops() {
     },
   });
 
-  runSkillLoop({
+  runLoop({
     skill: "scare",
     canUse: () => character.fear || isHoldingBait(),
     cast: () => scareAwayMobs(),

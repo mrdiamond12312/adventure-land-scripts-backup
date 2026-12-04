@@ -437,7 +437,7 @@ function requestPartyHeal() {
 
 /**
  * The merchant half of the fighters' shouldAttack. Shedding aggro isn't ours —
- * the 750ms main loop scares every tick already.
+ * the upkeep loop scares every pass already.
  * @returns {boolean} whether it is safe to keep fighting this tick
  */
 function keepMerchantSafe() {
@@ -582,7 +582,5 @@ async function merchantAttackLoop() {
     await Promise.all(promisesToAwait);
   } catch (e) {
     console.warn(e);
-  } finally {
-    setTimeout(merchantAttackLoop, getLoopInterval());
   }
 }

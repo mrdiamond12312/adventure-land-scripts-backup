@@ -75,7 +75,7 @@ basic_function.7.js          [SHARED — the core library]
   piece of code that runs at load (slot loads, loop kick-offs, setIntervals), in order.
   Right after the config it loads its parts, definitions only, so everything below can use them:
     basic_function_loop.45.js    withTimeout/waitUntil/sleep, ms_to_next_skill, getLoopInterval,
-                                 runSkillLoop, the potion loop, cosmetic skills
+                                 runLoop, the potion loop, cosmetic skills
     basic_function_trips.46.js   strategy-chain trips, advanceSmartMove, the inventory lock, sortInv
     basic_function_kiting.47.js  getTarget, boss drag routes, kite/orbit movement (hitAndRun)
     basic_function_loot.48.js    respawn and harakiri, potion stock, chests and midas looting
@@ -163,10 +163,11 @@ Fighter entry scripts (one pasted per character's CODE slot):
   each: loads 7 + 8, then defines its own fight()/mainLoop() and class-specific skill rotation
 
 Merchant entry script:
-  basic_merchant.5.js    globals, moveHome, the 750ms tick, duty watchdog, Ponty buying;
+  basic_merchant.5.js    globals, moveHome, the per-concern loops (runErrand gates walks), duty watchdog, Ponty buying;
                           loads every module below, then
-                          syncBankData() -> bankLoop() -> lureMechaGnome() -> dragEnt()
-                          -> merchantAttackLoop()
+                          starts every loop on runLoop: the chores (startMerchantLoops), then,
+                          once home is settled, runSelfPacedLoop over syncBankData, bankLoop,
+                          lureMechaGnome, dragEnt, cavalry, merchantAttackLoop, scouting
     merchant_upgrade.10.js   scrolls/offerings/massproduction, itemsHighestLevel,
                               compoundInv/upgradeInv (also loads basic_function.7.js — the ONLY
                               edge to slot 7 in the merchant graph, so it is listed first)
