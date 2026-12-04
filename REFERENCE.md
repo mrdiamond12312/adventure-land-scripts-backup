@@ -507,7 +507,7 @@ respawns by itself, since no loop is running yet):
 - `merchantStand`: stand open/close, the one chore that must react within 100ms.
 - `merchantUpkeep` (750ms, `upkeepGapMs`): scare, heal request, equip, and `sortInv` only while
   idle (`isMerchantIdle`: not moving, no duty). The computer is no longer pulled here: it is in
-  `MERCHANT_CARRIED_EXTRAS`, so `retrieveMerchantGear` fetches it on bank visits and
+  `MERCHANT_CARRIED_EXTRAS` (with the cavalry `tracker`, which nothing fetched before), so `retrieveMerchantGear` fetches it on bank visits and
   `getMerchantGearKeepIndices` keeps the store routine from banking it.
 - `merchantImprove`: `freeBagSlotForWork`, then `compoundInv` + `upgradeInv`/`probeLuckySlot`.
 - `merchantDisposal`: exchange, dismantle, sell.
@@ -542,6 +542,24 @@ on without it when refused.
 the gather walks check `isOnDuty()` (and `moveHome` also checks the movement flags) right before
 they move, so they stay out of an errand. A craft standing next to Leo, or one using a computer,
 crafts without the duty because it doesn't move.
+
+**Known gap, not fixed (2026-12-05): `moveHome` can fire mid-event.** Seen once: the merchant
+walked out of Franky's map through the door, then came back and kept fighting. Likely chain:
+`mustAbandonFight` (`isInvFull(3)`) drops the event and `releaseEventDuty` clears
+`currentEventName`, which is what keeps a committed boss joinable while its aggro flips. From then
+`getEventToJoin` reads `isEventTanked` on the momentary target, so one aggro flicker makes it empty;
+`merchantRoute` sees no event and no duty and calls `moveHome`, a walk that holds no duty. A sale
+frees a slot, the event duty is retaken, and the event's own `advanceSmartMove` overrides the walk
+home. The 100ms route catches that window far more often than the old 750ms tick did. Walks under
+a duty (bank trips) are safe: `isMerchantBusy` keeps the event off until they end. Proposed fix:
+gate `moveHome` and gathering in `merchantRoute` on the event still being live
+(`isEventStillLive` / `serverCurrentlyHasLiveEvent`), not only on `getEventToJoin()`. Unconfirmed
+without logs: a fighter's `overEvent` service request or the bag-full bank trip can also pull the
+merchant off a boss, by design.
+
+**Watch in-game (untested as of 2026-12-05):** ~6 loops at 100ms (raise `MERCHANT_LOOPS.gapMs` if
+the merchant's CPU climbs); `sortInv` waits while any duty is held, a long event included; any
+`runLoop` cast that resolves a number is taken as its next delay.
 
 ## smartMove sessions and magiport (`strategic_smart_move.21.js`)
 

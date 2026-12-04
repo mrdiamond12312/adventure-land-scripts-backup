@@ -126,11 +126,16 @@ function calculateMerchantEquipments(state = getMerchantGearState()) {
 
 /**
  * Carried but never in the table above: a skill swaps these in on demand, or
- * (the computer) the bag itself reaches NPCs, so the bag has to hold one even
+ * (the computer, the cavalry tracker) the bag itself is what works, so the bag has to hold one even
  * though no equipment state asks for it.
  * @type {string[]}
  */
-const MERCHANT_CARRIED_EXTRAS = ["orboftemporal", "warpvest", "computer"];
+const MERCHANT_CARRIED_EXTRAS = [
+  "orboftemporal",
+  "warpvest",
+  "computer",
+  "tracker",
+];
 
 const WARP_CONFIG = {
   /** Same-map trips shorter than this walk: the vest regains about a charge an hour */
