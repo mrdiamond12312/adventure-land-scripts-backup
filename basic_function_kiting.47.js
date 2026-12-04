@@ -331,6 +331,14 @@ const DRAG_LEASH = 200;
 
 /** How close a trailing boss must come before the drag walks on */
 const DRAG_CLOSE = 80;
+/** Slack past the kite orbit the wait counts as caught up */
+const DRAG_ORBIT_SLACK = 20;
+
+/** @returns {number} how close a trailing boss counts as caught up: the kite keeps it at its orbit, never at DRAG_CLOSE */
+function dragResumeDistance() {
+  const orbit = character.range * rangeRate + character.xrange * 0.5;
+  return Math.min(DRAG_LEASH, Math.max(DRAG_CLOSE, orbit + DRAG_ORBIT_SLACK));
+}
 
 /** Set while the drag waits for its boss to catch up */
 let isDragWaiting = false;
@@ -348,7 +356,7 @@ function isDragging() {
 /**
  * Walks to the spot fighting on the way, so whatever is on us follows. Stops
  * once the boss trails past DRAG_LEASH and kites at it until it is back within
- * DRAG_CLOSE, which also wins back a boss that lost interest.
+ * dragResumeDistance, which also wins back a boss that lost interest.
  * @param {Object} target - the kite target
  * @param {Object} spot - where to drag it
  * @param {Object} [boss] - the dragged boss
@@ -363,7 +371,7 @@ async function dragToSpot(target, spot, boss) {
   const isTrailing = () =>
     !!boss && character.map === startMap && distance(character, boss) > DRAG_LEASH;
   if (isTrailing()) isDragWaiting = true;
-  else if (!boss || distance(character, boss) <= DRAG_CLOSE)
+  else if (!boss || distance(character, boss) <= dragResumeDistance())
     isDragWaiting = false;
 
   if (!isDragWaiting) {

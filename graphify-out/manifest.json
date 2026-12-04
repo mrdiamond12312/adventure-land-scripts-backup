@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "basic_function_kiting.47.js": {
-    "mtime": 1796397659.0254729,
-    "seen": 1796397664.647176,
-    "ast_hash": "fb4785ff2bf8e2c3ea5e162c72a1dba3",
+    "mtime": 1796398786.950332,
+    "seen": 1796398793.6706674,
+    "ast_hash": "e1d5ec228199b6305969d4fc27ddb9d7",
     "semantic_hash": ""
   },
   "basic_function_loop.45.js": {
@@ -84,9 +84,9 @@
     "semantic_hash": "5ec47d8ec71031153fa29e271cc3de5c"
   },
   "basic_priest.2.js": {
-    "mtime": 1796397659.2810614,
-    "seen": 1796397664.647176,
-    "ast_hash": "931b884995bb4291676ce964b36d2059",
+    "mtime": 1796398787.1553304,
+    "seen": 1796398793.6706674,
+    "ast_hash": "a4e11fc92159ede3e93c9564ec662e1d",
     "semantic_hash": ""
   },
   "basic_ranger.32.js": {

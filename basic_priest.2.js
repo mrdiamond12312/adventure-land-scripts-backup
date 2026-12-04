@@ -400,6 +400,7 @@ function getZapTarget() {
       is_in_range(entity, "zapperzap") &&
       !entity.immune &&
       !entity["1hp"] &&
+      !entity.mtype.startsWith("target") &&
       !isBaitHeld(entity, baitedBoss),
   );
 
