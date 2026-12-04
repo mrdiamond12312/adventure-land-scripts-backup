@@ -90,10 +90,12 @@ async function walkAndGather(skill, location, toolId) {
 
     if (character.mp > 120) {
       log(skill === "fishing" ? "Fishin!" : "Mining!");
-      await equipBatch({
-        mainhand: toolId,
-        offhand: undefined,
-      });
+      await equipBatch(
+        { mainhand: toolId, offhand: undefined },
+        { preventPenaltizeNextAttack: false },
+      );
+      // equipBatch can bail without equipping; the next tick retries
+      if (character.slots.mainhand?.name !== toolId) return;
       return await use_skill(skill);
     }
   } finally {
