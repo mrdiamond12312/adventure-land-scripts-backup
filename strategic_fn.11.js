@@ -968,6 +968,7 @@ function pickStatGear(stat) {
   const copies = getGearCopies(slots);
   const gear = {};
   for (const slot of slots) {
+    const worn = character.slots[slot]?.name;
     const [best] = Object.keys(copies)
       .filter(
         (name) =>
@@ -975,7 +976,11 @@ function pickStatGear(stat) {
           (copies[name][0][stat] ?? 0) > 0 &&
           fitsSlot(copies[name][0], slot),
       )
-      .sort((lhs, rhs) => copies[rhs][0][stat] - copies[lhs][0][stat]);
+      .sort(
+        (lhs, rhs) =>
+          copies[rhs][0][stat] - copies[lhs][0][stat] ||
+          (rhs === worn) - (lhs === worn),
+      );
     if (!best) continue;
 
     gear[slot] = best;
@@ -1011,8 +1016,16 @@ let lastTankPick = {};
 function pickTankGear() {
   const slots = getGearSlots(TANK_GEAR_SKIPPED_SLOT);
   const party = getAlliedNames();
+  const { warriorHeld } = getFarm();
   const mobs = Object.values(parent.entities).filter(
-    (mob) => mob.type === "monster" && party.has(mob.target),
+    (mob) =>
+      mob.type === "monster" &&
+      party.has(mob.target) &&
+      !(
+        mob.target === WARRIOR &&
+        character.name !== WARRIOR &&
+        warriorHeld.includes(mob.mtype)
+      ),
   );
   if (!mobs.length) {
     return Object.fromEntries(

@@ -335,6 +335,16 @@ const DRAG_CLOSE = 80;
 /** Set while the drag waits for its boss to catch up */
 let isDragWaiting = false;
 
+/** Set while the drag walks */
+let isDragMoving = false;
+/** When dragToSpot last ran */
+let lastDragAt = 0;
+
+/** @returns {boolean} whether a drag is under way, where fear's slow costs the boss */
+function isDragging() {
+  return isDragMoving || Date.now() - lastDragAt < 1000;
+}
+
 /**
  * Walks to the spot fighting on the way, so whatever is on us follows. Stops
  * once the boss trails past DRAG_LEASH and kites at it until it is back within
@@ -346,6 +356,7 @@ let isDragWaiting = false;
  */
 async function dragToSpot(target, spot, boss) {
   if (distance(spot, character) <= 100) return withFixedSpot(target, spot);
+  lastDragAt = Date.now();
 
   const startMap = character.map;
   // A door leaves the boss entity behind; a portal boss ports after us anyway
@@ -357,6 +368,7 @@ async function dragToSpot(target, spot, boss) {
 
   if (!isDragWaiting) {
     smartmoveDebug = true;
+    isDragMoving = true;
     try {
       await advanceSmartMove(spot, {
         useTown: false,
@@ -369,6 +381,8 @@ async function dragToSpot(target, spot, boss) {
       }).catch((e) => console.warn(e));
     } finally {
       smartmoveDebug = false;
+      isDragMoving = false;
+      lastDragAt = Date.now();
     }
     if (isTrailing()) isDragWaiting = true;
   }

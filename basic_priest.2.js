@@ -42,7 +42,7 @@ function getHealee(buffees = getPlayersToHeal()) {
  * @returns {boolean}
  */
 function isPullBrave(mob, mobsOnMe) {
-  return !FEAR_AFFECTS_HEAL || hasCourageFor([mob], mobsOnMe);
+  return (!FEAR_AFFECTS_HEAL && !isDragging()) || hasCourageFor([mob], mobsOnMe);
 }
 
 /**
