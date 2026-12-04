@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "basic_function_loop.45.js": {
-    "mtime": 1796421809.3541572,
-    "seen": 1796421846.3999338,
-    "ast_hash": "6627ff26b1c10a653a1b1986156bde9a",
+    "mtime": 1796422141.9283466,
+    "seen": 1796422148.9311705,
+    "ast_hash": "0ddb67c278c01c4af2dcce84bd51d84a",
     "semantic_hash": ""
   },
   "basic_function_loot.48.js": {
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "basic_merchant.5.js": {
-    "mtime": 1796421809.3672535,
-    "seen": 1796421846.3999338,
-    "ast_hash": "c6cb17a5d1fc91203c219a466b69f178",
+    "mtime": 1796422610.3993337,
+    "seen": 1796422635.8308942,
+    "ast_hash": "741f1a720735612cb511eb979855390c",
     "semantic_hash": ""
   },
   "basic_priest.2.js": {
@@ -234,10 +234,10 @@
     "semantic_hash": ""
   },
   "merchant_gear.43.js": {
-    "mtime": 1796421623.096346,
-    "seen": 1796421650.9275455,
-    "ast_hash": "cbc1185ee6198e70f73cda1ec590431e",
-    "semantic_hash": "cbc1185ee6198e70f73cda1ec590431e"
+    "mtime": 1796422629.965531,
+    "seen": 1796422635.8308942,
+    "ast_hash": "fedf568699a202fcba6e44caf762d1fd",
+    "semantic_hash": ""
   },
   "merchant_grace.56.js": {
     "mtime": 1796421623.13824,
@@ -252,9 +252,9 @@
     "semantic_hash": "6572ba12977807ad886d927c1757a7a7"
   },
   "merchant_luring.24.js": {
-    "mtime": 1796421809.3592172,
-    "seen": 1796421846.3999338,
-    "ast_hash": "c67d824417c7c6b8c278dc774c61ae11",
+    "mtime": 1796422610.3968158,
+    "seen": 1796422635.8308942,
+    "ast_hash": "1a9766cca7b5334819a2e12c748d846c",
     "semantic_hash": ""
   },
   "merchant_scout.29.js": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "REFERENCE.md": {
-    "mtime": 1796421841.533493,
-    "seen": 1796421846.3999338,
-    "ast_hash": "58a3492e90fc43459e76a9fd25c93d81",
+    "mtime": 1796422629.9716258,
+    "seen": 1796422635.8308942,
+    "ast_hash": "451a10065ff1ba33e4873bb2025e0854",
     "semantic_hash": ""
   }
 }

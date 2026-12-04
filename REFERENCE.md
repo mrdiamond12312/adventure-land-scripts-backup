@@ -500,9 +500,15 @@ exchange, dismantle and sell under a 5-minute ceiling. It had two faults, the sa
 walking to Leo held up compounding and selling), and a slow pass overlapped itself, so hundreds of
 passes could be in flight at once.
 
-`startMerchantLoops()` replaces it, at the bottom of the file next to `startSkillLoops()`:
+`startMerchantLoops()` replaces it and starts every merchant loop, once `settleHomeFirst` is done
+(the settle walk to Bean has no duty, so chores walking alongside it would fight it; the wait
+respawns by itself, since no loop is running yet):
 
-- `merchantUpkeep`: stand open/close, scare, `sortInv`, computer, heal request, equip.
+- `merchantStand`: stand open/close, the one chore that must react within 100ms.
+- `merchantUpkeep` (750ms, `upkeepGapMs`): scare, heal request, equip, and `sortInv` only while
+  idle (`isMerchantIdle`: not moving, no duty). The computer is no longer pulled here: it is in
+  `MERCHANT_CARRIED_EXTRAS`, so `retrieveMerchantGear` fetches it on bank visits and
+  `getMerchantGearKeepIndices` keeps the store routine from banking it.
 - `merchantImprove`: `freeBagSlotForWork`, then `compoundInv` + `upgradeInv`/`probeLuckySlot`.
 - `merchantDisposal`: exchange, dismantle, sell.
 - `merchantCraft`: the craft table. Its bookkeeping scans the bag and every bank slot for ~20
@@ -510,8 +516,9 @@ passes could be in flight at once.
   `craftIdleMs` (5s), which covers gates that are not items: duty, gathering, gold, standing at Leo.
 - `merchantRoute`: handles events, dungeon opening, gathering, `moveHome` and emergency banking, one step at a time.
 
-All five are `runLoop`s (renamed from `runSkillLoop`, as it now drives chores too): the next pass
-starts 100ms after the last one ends (`MERCHANT_LOOPS.gapMs`). `whileMoving: true` because the
+The chores run through `runChoreLoop` on `runLoop` (renamed from `runSkillLoop`, as it now drives
+chores too): the next pass starts 100ms after the last one ends (`MERCHANT_LOOPS.gapMs`; upkeep
+uses `upkeepGapMs`). `whileMoving: true` because the
 stand close needs to run mid-walk; `whileDead` only on `merchantRoute`, which respawns; and a
 5-minute `timeoutMs`, since at the 1s default a craft walk would time out and the next pass would
 start while the walk was still going.
@@ -529,6 +536,8 @@ and a timeout would start the next pass mid-walk. `bankLoop` keeps its early wak
 **Walks never overlap.** Every walk a loop starts goes through the `ERRAND` duty, and the duty is
 taken in the same synchronous step as the `smart.moving`/`isAdvanceSmartMoving` check.
 `runErrand(walk)` is that gate for craft, dismantle, exchange, exchange stock fetching and the emergency bank store.
+Every `takeDuty` caller checks the lock it got: the gnome lure, ent drag and scout sweep used to walk
+on without it when refused.
 `takeDuty` also refuses while gathering, so an errand never cancels a gather walk. `moveHome` and
 the gather walks check `isOnDuty()` (and `moveHome` also checks the movement flags) right before
 they move, so they stay out of an errand. A craft standing next to Leo, or one using a computer,

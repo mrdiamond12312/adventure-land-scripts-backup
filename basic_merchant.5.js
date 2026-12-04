@@ -348,7 +348,12 @@ async function moveHome() {
   }
 }
 
-const MERCHANT_LOOPS = { gapMs: 100, timeoutMs: 300000, craftIdleMs: 5000 };
+const MERCHANT_LOOPS = {
+  gapMs: 100,
+  upkeepGapMs: 750,
+  timeoutMs: 300000,
+  craftIdleMs: 5000,
+};
 
 /**
  * Runs walk under the errand duty, the one gate every loop's walk goes through,
@@ -368,8 +373,8 @@ async function runErrand(walk) {
   }
 }
 
-/** Stand, gear, bag order and the small checks that must keep a fast pace */
-async function merchantUpkeep() {
+/** Closes the stand the moment we move and reopens it once we stop */
+async function merchantStand() {
   // At an event the stand stays open while orbiting, never on the way there
   const isTravelling = smart.moving || isAdvanceSmartMoving;
   if (
@@ -388,15 +393,20 @@ async function merchantUpkeep() {
     !isOnDuty(DUTY.CAVALRY)
   )
     open_stand();
+}
 
+/** @returns {boolean} whether nothing is walking or holding the merchant */
+function isMerchantIdle() {
+  return (
+    !character.moving && !smart.moving && !isAdvanceSmartMoving && !isOnDuty()
+  );
+}
+
+/** Scare, heal request, gear and bag order */
+async function merchantUpkeep() {
   if (!isLuring()) scareAwayMobs();
 
-  await sortInv();
-
-  const computerSlot = locate_item("computer");
-  if (computerSlot === -1 && getItemBankSlots("computer", true).length) {
-    retrieveBankItem("computer", 0, { travel: false });
-  }
+  if (isMerchantIdle()) await sortInv();
 
   if (
     character.hp < character.max_hp - 1000 &&
@@ -507,18 +517,57 @@ async function merchantRoute() {
     });
 }
 
-/** Each chore restarts gapMs after its pass ends, mid-walk too, as the old tick did */
+/**
+ * Loops a chore that restarts gapMs after its pass ends, mid-walk too.
+ * @param {() => Promise} cast
+ * @param {number} [gapMs]
+ */
+function runChoreLoop(cast, gapMs = MERCHANT_LOOPS.gapMs) {
+  runLoop({
+    skill: cast.name,
+    cast,
+    floorMs: gapMs,
+    timeoutMs: MERCHANT_LOOPS.timeoutMs,
+    whileMoving: true,
+    whileDead: cast === merchantRoute,
+  });
+}
+
+/**
+ * Loops a pass that returns its next delay in ms and checks walking and death itself.
+ * @param {() => Promise<number|void>} cast
+ * @param {Object} [options] - runLoop overrides
+ */
+function runSelfPacedLoop(cast, options = {}) {
+  runLoop({
+    skill: cast.name,
+    cast,
+    whileMoving: true,
+    whileDead: true,
+    timeoutMs: Infinity,
+    ...options,
+  });
+}
+
+/** Every merchant loop; started once Bean has set our home */
 function startMerchantLoops() {
-  const chores = [merchantUpkeep, merchantImprove, merchantDisposal, merchantCraft];
-  for (const cast of [merchantRoute, ...chores])
-    runLoop({
-      skill: cast.name,
-      cast,
-      floorMs: MERCHANT_LOOPS.gapMs,
-      timeoutMs: MERCHANT_LOOPS.timeoutMs,
-      whileMoving: true,
-      whileDead: cast === merchantRoute,
-    });
+  runChoreLoop(merchantRoute);
+  runChoreLoop(merchantStand);
+  runChoreLoop(merchantUpkeep, MERCHANT_LOOPS.upkeepGapMs);
+  runChoreLoop(merchantImprove);
+  runChoreLoop(merchantDisposal);
+  runChoreLoop(merchantCraft);
+
+  runSelfPacedLoop(syncBankData);
+  runSelfPacedLoop(bankLoop, {
+    canUse: isBankRunDue,
+    floorMs: BANK_IDLE_POLL_MS,
+  });
+  runSelfPacedLoop(lureMechaGnome);
+  runSelfPacedLoop(dragEnt);
+  runSelfPacedLoop(cavalryOneeyeLoop);
+  runSelfPacedLoop(merchantAttackLoop, { nextDelayMs: getLoopInterval });
+  runSelfPacedLoop(merchantScoutingLoop);
 }
 
 /**
@@ -709,41 +758,16 @@ function on_destroy() {
   clear_buttons(); // <-- Default in on_destroy
 }
 
-/** Bean sets our home before the merchant loops start */
+/** Bean sets our home before the merchant loops start; no loop respawns us yet */
 async function settleHomeFirst() {
-  while (await settleHome()) await sleep(1000);
+  while (character.rip || (await settleHome())) {
+    respawnWhenReady();
+    await sleep(1000);
+  }
 }
 
-/**
- * Loops a pass that returns its next delay in ms and checks walking and death itself.
- * @param {() => Promise<number|void>} cast
- * @param {Object} [options] - runLoop overrides
- */
-function runSelfPacedLoop(cast, options = {}) {
-  runLoop({
-    skill: cast.name,
-    cast,
-    whileMoving: true,
-    whileDead: true,
-    timeoutMs: Infinity,
-    ...options,
-  });
-}
-
-settleHomeFirst().finally(() => {
-  runSelfPacedLoop(syncBankData);
-  runSelfPacedLoop(bankLoop, {
-    canUse: isBankRunDue,
-    floorMs: BANK_IDLE_POLL_MS,
-  });
-  runSelfPacedLoop(lureMechaGnome);
-  runSelfPacedLoop(dragEnt);
-  runSelfPacedLoop(cavalryOneeyeLoop);
-  runSelfPacedLoop(merchantAttackLoop, { nextDelayMs: getLoopInterval });
-  runSelfPacedLoop(merchantScoutingLoop);
-});
+settleHomeFirst().finally(startMerchantLoops);
 startSkillLoops();
-startMerchantLoops();
 
 // Register secondhands event handler
 parent.socket.on("secondhands", secondhandsHandler);

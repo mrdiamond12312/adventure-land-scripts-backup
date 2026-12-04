@@ -165,9 +165,9 @@ Fighter entry scripts (one pasted per character's CODE slot):
 Merchant entry script:
   basic_merchant.5.js    globals, moveHome, the per-concern loops (runErrand gates walks), duty watchdog, Ponty buying;
                           loads every module below, then
-                          starts every loop on runLoop: the chores (startMerchantLoops), then,
-                          once home is settled, runSelfPacedLoop over syncBankData, bankLoop,
-                          lureMechaGnome, dragEnt, cavalry, merchantAttackLoop, scouting
+                          once home is settled, startMerchantLoops starts every loop on runLoop:
+                          the chores (runChoreLoop) and syncBankData, bankLoop, lureMechaGnome,
+                          dragEnt, cavalry, merchantAttackLoop, scouting (runSelfPacedLoop)
     merchant_upgrade.10.js   scrolls/offerings/massproduction, itemsHighestLevel,
                               compoundInv/upgradeInv (also loads basic_function.7.js — the ONLY
                               edge to slot 7 in the merchant graph, so it is listed first)

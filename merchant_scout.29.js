@@ -154,6 +154,7 @@ async function merchantScoutingLoop() {
   let nextDelay = SCOUT_CONFIG.NEXT_TICK;
 
   const lock = takeDuty(DUTY.ERRAND);
+  if (!lock) return SCOUT_CONFIG.REJECT_TIMEOUT;
   // A full sweep outlasts DUTY_STALE_MS, so the watchdog needs telling
   const scoutSweepInterval = setInterval(() => {
     renewDuty(lock);

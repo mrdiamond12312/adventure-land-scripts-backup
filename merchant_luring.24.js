@@ -24,6 +24,7 @@ async function lureMechaGnome() {
 
   // LURE also stops scareAwayMobs
   const lock = takeDuty(DUTY.LURE);
+  if (!lock) return nextDelay;
 
   try {
     // The flag can't reach smartMove's own scare interval, and `{ map }` with no
@@ -474,6 +475,7 @@ async function dragEnt() {
   let nextDelay = 10_000;
 
   const lock = takeDuty(DUTY.DRAG);
+  if (!lock) return nextDelay;
   // A drag can outlast DUTY_STALE_MS
   const keepAlive = setInterval(() => renewDuty(lock), DUTY_WATCHDOG_INTERVAL);
 
