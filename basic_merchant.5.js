@@ -117,21 +117,20 @@ parent.socket?.on("merrit_status", (data) => {
 
   if (reasons.some((r) => r.code === "unavailable")) return;
 
-  // Only a cooldown reason carries a parcel ETA. A missing one is not a zero
-  // cooldown: any other status, "warming up" among them, would otherwise set
-  // the hold to now and park the stand for a parcel that is not coming.
+  // No cooldown reason also means it just ran out, so the hold keeps the last ETA
   const cooldown = reasons.find((r) => r.code === "cooldown");
-  parcelCooldownEndsAt = cooldown ? now + cooldown.remaining_ms : 0;
+  if (cooldown) parcelCooldownEndsAt = now + cooldown.remaining_ms;
 });
 
 parent.socket?.emit("interaction", { type: "merrit_info" });
 
 /** @returns {boolean} whether the stand must stay parked for the next parcel */
 function isAwaitingParcel() {
-  if (!parcelCooldownEndsAt) return false;
-
   const { settle_ms } = MERRIT_MARKET;
   const now = Date.now();
+
+  if (!parcelCooldownEndsAt || now > parcelCooldownEndsAt + PARCEL_HOLD_GRACE)
+    return false;
 
   const holdStart = parcelCooldownEndsAt - settle_ms - PARCEL_HOLD_LEAD;
   if (now < holdStart) return false;

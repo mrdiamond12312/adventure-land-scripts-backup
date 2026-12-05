@@ -1,9 +1,9 @@
 # Graph Report - adventure-land-scripts-backup  (2026-12-06)
 
 ## Corpus Check
-- 67 files · ~200,153 words
+- 67 files · ~200,183 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
+- Unclassified: 5 file(s) not represented in the graph (top: (none) 5)
 
 ## Summary
 - 1781 nodes · 3532 edges · 74 communities (57 shown, 17 thin omitted)

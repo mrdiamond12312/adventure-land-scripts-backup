@@ -2534,6 +2534,14 @@ fishing). It closes when the parcel resets the cooldown, or after `settle_ms` + 
 parked inside the window — counted from the later of parking and the window opening, since the
 merchant may have been parked for most of the hour already.
 
+**The hold outlives the cooldown (2026-12-06).** The server only adds the `cooldown` reason while
+the account's next parcel is still ahead (`market_patron_runtime.js`), so the first push after it
+runs out has none — while Merrit is still walking over. Zeroing `parcelCooldownEndsAt` on that push
+ended the hold at the exact moment the parcel became due, and the 1s gnome poll left at once. A push
+without `cooldown` now keeps the last ETA; the hold ends on the receipt's fresh cooldown, after the
+parked grace, or at `parcelCooldownEndsAt + PARCEL_HOLD_GRACE` at the latest, so a stale ETA can't
+re-hold every return home.
+
 **The stand closes on the way to an event.** An open stand walks at speed 10, and the tick used to
 skip `close_stand()` whenever `isFightingBoss` was set — which it is from the moment the event duty is
 taken, so a stand open at home stayed open for the whole trip. It now stays open only while not
