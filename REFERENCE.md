@@ -154,10 +154,24 @@ beach, walk the bank floors, set off again, and get pulled back on the next 15s 
 `walkAndGather` (merchant_gathering.22.js) marks the trip from setting off until the cast lands,
 and `character.c.fishing`/`mining` covers the channel. While `isGathering()` holds, `takeDuty`
 refuses everyone except a caller passing `overGather: true`. Only the cm delivery handler in
-merchant_service.19.js passes it (the user's call). The mark expires after `GATHER_HOLD_MAX_MS`
+merchant_service.19.js passes it (the user's call). The mark expires after `GATHER.walkHoldMs`
 so a hung walk can't hold off every duty. `bankLoop` additionally waits while `shouldGoChilling()`
 says a gather is *due* but hasn't set off yet. A bag too full to gather makes that false, so a
 jammed bag still banks. Crafts that walk to their spot take no duty and can still redirect a walk.
+
+### A missed cast is recast by the next route pass (2026-12-06)
+
+A miss (`fishing_none`, ~90%; `mining_none`, ~80%) sets no cooldown: only a catch starts
+`reuse_cooldown` (48 / 124 min). Under the CODE runner `use_skill("fishing"|"mining")` resolves
+when the channel *ends* (runner_functions.js), so `merchantRoute` awaits the walk, the cast and the
+channel, then returns 0 while `isRecastDue()` so `runLoop` recasts at once. Unawaited, the 100ms
+pass started a second `walkAndGather` before `c.mining` reached the client; off the exact spot it
+swapped to the broom, and the equip cleared the channel server-side (`equip`/`equip_batch` reset
+`player.c`): pickaxe out, no dig, 120 mp gone per try, until the craft errand walked him home.
+After a cast the hold runs `duration_max + ping` past it, covering the `setTimeout(0)` between
+passes where other loops' timers can take the duty. `GATHER.mpReserve` (two casts) is what the
+mass production / exchange skills leave untouched. Still open: `scareAwayMobs` equipping the
+jacko mid-channel cancels it the same way.
 
 ## The merchant cm handler's trust boundary (`merchant_service.19.js`)
 
@@ -519,8 +533,9 @@ respawns by itself, since no loop is running yet):
   idle (`isMerchantIdle`: not moving, no duty). The computer is no longer pulled here: it is in
   `MERCHANT_CARRIED_EXTRAS` (with the cavalry `tracker`, which nothing fetched before), so `retrieveMerchantGear` fetches it on bank visits and
   `getMerchantGearKeepIndices` keeps the store routine from banking it.
-- `merchantImprove`: `freeBagSlotForWork`, then `compoundInv` + `upgradeInv`/`probeLuckySlot`.
-- `merchantDisposal`: exchange, dismantle, sell.
+- `merchantUpgrade`: `upgradeInv`, then `probeLuckySlot` when it upgraded nothing.
+- `compoundInv`: its own loop, so compounds and upgrades run side by side.
+- `merchantDisposal`: `freeBagSlotForWork`, exchange, dismantle, sell, one after another.
 - `merchantCraft`: the craft table. Its bookkeeping scans the bag and every bank slot for ~20
   recipes, so a pass only runs when the bag or bank (a JSON signature) changed, or every
   `craftIdleMs` (5s), which covers gates that are not items: duty, gathering, gold, standing at Leo.
@@ -579,14 +594,14 @@ without checking the movement flags, so its forced `goToBankFloor` overrode `mov
 spot every 100ms and recast `massexchange` (30 mp, 50ms cooldown, eaten by each exchange) down to
 50 mp, while fishing/mining cost 120 (design/skills.js); `walkAndGather` skipped the cast silently
 and `merchantRoute` kept picking the gather, so `moveHome` never ran. `massexchange` now keeps
-`fishing.mp + massexchange.mp` in reserve.
+`GATHER.mpReserve` in reserve.
 (3) Rod out on the spot, then off to the bank, back to fish later: with the bag at exactly
-`GATHER_FREE_SLOTS`, `canGather` was false, so `merchantRoute` called `moveHome` during the rod
+`GATHER.freeSlots`, `canGather` was false, so `merchantRoute` called `moveHome` during the rod
 `equipBatch` (it only checked `c.fishing`/`c.mining`, not the walk-and-cast window). The walk home
 made the server reject the cast `fishing_fail` / `moving`; live, a rejected cast does not start the
 cooldown (the GitHub server.js would). The rod swap also costs a slot (broom and `wbookhs` go in),
 so gathering stayed off and the bank took him. `merchantRoute` now gates `moveHome` on
-`!isGathering()`, and `walkAndGather` retries a `moving` rejection up to `GATHER_CAST_RETRIES`.
+`!isGathering()`; a `moving` rejection is retried by the next route pass.
 
 ## smartMove sessions and magiport (`strategic_smart_move.21.js`)
 
@@ -2953,7 +2968,7 @@ the `isSortingInventory` flag plus the `pendingItemMutations` count):
   `sortInv` starting *after* the slots were picked, not only a sort already running.
 
 **Shared, not exclusive, for mutations.** Compound and upgrade run concurrently by design — they
-are dispatched together in the tick's `Promise.allSettled`, and they never contend for the same
+run on their own loops (`merchantUpgrade`, `compoundInv`), and they never contend for the same
 item because an item is either compoundable or upgradeable, not both. An exclusive lock would have
 serialised them for no reason.
 
@@ -3673,7 +3688,7 @@ not it has a title.
 plain `isInvFull()`, which is `esize <= 1`. The freed slot therefore made gathering viable before
 `ensureScroll` could spend it: the merchant sold a copy, walked to the pond, filled the slot with
 loot, walked home, sold another — a town/fishing bounce every few ticks that converted surplus gear
-into fishing loot. `GATHER_FREE_SLOTS` (6) sits above the valve's ceiling, so the slots the purge
+into fishing loot. `GATHER.freeSlots` (6) sits above the valve's ceiling, so the slots the purge
 opens are never a trip's to take. The valve is also gated on `isBankFull` now: with room in the bank
 the drain is a stash, which the tick's own `bankStoreRoutine(true)` already does, so selling there
 was destroying gear the bank would have held.
@@ -3779,12 +3794,12 @@ rank in the top `count` of worn plus bag; worn copies win ties, and trade slots 
 **`shouldGoChilling` and `canGather` have to agree about space.** `shouldGoChilling` read only the
 skill cooldowns and whether a rod or pickaxe sits in the bag, never inventory room, which was
 harmless while `canGather` used plain `isInvFull()` — the merchant deferred to a trip it was about
-to take. Once `GATHER_FREE_SLOTS` raised `canGather`'s bar, the two disagreed: no trip happened and
+to take. Once `GATHER.freeSlots` raised `canGather`'s bar, the two disagreed: no trip happened and
 yet four call sites still deferred to one. `basic_merchant.5.js` gates
 `equipBatch(calculateMerchantEquipments())` on it, so the merchant stopped equipping altogether —
 standing in a boss with stale gear and the wrong offhand, because `getMerchantOffhand` never got
 applied — and luring (×2) and scouting were switched off too. It now returns false when
-`isInvFull(GATHER_FREE_SLOTS)`, with the `character.c.mining`/`c.fishing` test hoisted above it so a
+`isInvFull(GATHER.freeSlots)`, with the `character.c.mining`/`c.fishing` test hoisted above it so a
 channel already in progress still owns the gear even if its own loot filled the bag.
 
 **A tie on range kept the wrong quiver equipped.** `getBestQuiver` compared only `info.range` with a

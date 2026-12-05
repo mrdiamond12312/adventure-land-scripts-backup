@@ -68,7 +68,7 @@ async function runDuty(name, message) {
 
   try {
     if (!canServeInPlace(name, message)) {
-      equipBroom();
+      await equipBroom();
       // A lockless walk (gathering, crafting) would block the restock's bank trip
       await abandonTrip();
     }

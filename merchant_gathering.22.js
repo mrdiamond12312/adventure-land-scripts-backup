@@ -58,6 +58,11 @@ function isGathering() {
   return Date.now() < gatherHeldUntil && shouldGoChilling();
 }
 
+/** @returns {boolean} whether a missed cast is waiting on its recast */
+function isRecastDue() {
+  return !character.c.fishing && !character.c.mining && isGathering();
+}
+
 /** @returns {boolean} whether a duty or another trip took the merchant over mid-gather */
 function isGatherPreempted() {
   return isOnDuty() || isOnTrip();

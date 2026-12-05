@@ -34,7 +34,7 @@ async function respawnWhenReady() {
   if (retryMs) await sleep(retryMs + RESPAWN_RETRY_PAD_MS);
   isRespawnPending = false;
 
-  if (retryMs || isUnanswered) respawnWhenReady();
+  if (retryMs || isUnanswered) return respawnWhenReady();
 }
 
 function handle_death() {

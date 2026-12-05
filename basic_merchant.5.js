@@ -56,6 +56,7 @@ var jamStoreAt = 0;
 
 const fishingLocation = { map: "main", x: -1367, y: -82 };
 const miningLocation = { map: "tunnel", x: -279, y: -148 };
+const craftLocation = { map: "main", x: -2, y: 295 };
 
 // Merrit parcel config
 /** Extra px kept beyond Merrit's clearances */
@@ -403,7 +404,7 @@ function isMerchantIdle() {
 
 /** Scare, heal request, gear and bag order */
 async function merchantUpkeep() {
-  if (!isLuring()) scareAwayMobs();
+  if (!isLuring()) await scareAwayMobs();
 
   if (isMerchantIdle()) await sortInv();
 
@@ -417,28 +418,23 @@ async function merchantUpkeep() {
   if (!shouldGoChilling()) await equipBatch(calculateMerchantEquipments());
 }
 
-async function merchantImprove() {
-  // Upgrading needs a slot for its scroll, so a jammed bag sells one copy first
-  await freeBagSlotForWork();
-  await Promise.allSettled([
-    compoundInv(),
-    upgradeInv().then((upgraded) => upgraded || probeLuckySlot()),
-  ]);
+async function merchantUpgrade() {
+  if (!(await upgradeInv())) await probeLuckySlot();
 }
 
-function merchantDisposal() {
-  return Promise.allSettled([
-    exchangeSomething(),
-    dismantleSomething(),
-    !isInventorySorting() && !isInBank() && sellMarkedItems(),
-  ]);
+async function merchantDisposal() {
+  // Upgrades and compounds need a slot for their scroll, so a jammed bag sells one copy first
+  await freeBagSlotForWork();
+  await exchangeSomething();
+  await dismantleSomething();
+  if (!isInventorySorting() && !isInBank()) await sellMarkedItems();
 }
 
 /** The bag and bank a craft pass last saw, and when it ran */
 const craftWatch = { signature: "", ranAt: 0 };
 
 /** Runs the craft table when the bag or bank changed, or craftIdleMs passed for the non-item gates */
-function merchantCraft() {
+async function merchantCraft() {
   // character.bank is only set inside the bank; outside it the bank cannot change
   const signature = JSON.stringify([character.items, character.bank ?? null]);
   if (
@@ -449,31 +445,38 @@ function merchantCraft() {
   craftWatch.signature = signature;
   craftWatch.ranAt = Date.now();
 
-  return Promise.allSettled([
-    craft("xbox", 1, homeLocation),
-    craft("orba", 1, homeLocation),
-    // craft("armorring", 1, homeLocation),
-    // craft("resistancering", 1, homeLocation),
-    // craft("froststaff", 1, { map: "main", x: -2, y: 295 }),
-    craft("carrotsword", 1, { map: "main", x: -2, y: 295 }),
-    craft("wingedboots", character.esize - 8, { map: "main", x: -2, y: 295 }),
-    craft("pouchbow", character.esize - 8, { map: "main", x: -2, y: 295 }),
-    craft("elixirdex1", 1, { map: "main", x: -2, y: 295 }),
-    craft("elixirdex2", 1, { map: "main", x: -2, y: 295 }),
-    craft("elixirint1", 1, { map: "main", x: -2, y: 295 }),
-    craft("elixirint2", 1, { map: "main", x: -2, y: 295 }),
-    craft("elixirstr1", 1, { map: "main", x: -2, y: 295 }),
-    craft("elixirstr2", 1, { map: "main", x: -2, y: 295 }),
-    craft("elixirvit1", 1, { map: "main", x: -2, y: 295 }),
-    craft("elixirvit2", 1, { map: "main", x: -2, y: 295 }),
-    craft("cloverstud", 1, { map: "main", x: -2, y: 295 }),
-    craft("scribeorb", 1, { map: "main", x: -2, y: 295 }),
-    craft("glacierseal", 1, { map: "main", x: -2, y: 295 }),
-    // craft("firestaff", character.esize - 6, { map: "main", x: -2, y: 295 }),
-    craft("firestars", character.esize - 6, { map: "main", x: -2, y: 295 }),
-    craft("basketofeggs", 1, homeLocation),
-    craft("lanternshield", 1, { map: "main", x: -2, y: 295 }),
-  ]);
+  const table = [
+    ["xbox", 1, homeLocation],
+    ["orba", 1, homeLocation],
+    // ["armorring", 1, homeLocation],
+    // ["resistancering", 1, homeLocation],
+    // ["froststaff", 1, craftLocation],
+    ["carrotsword", 1, craftLocation],
+    ["wingedboots", character.esize - 8, craftLocation],
+    ["pouchbow", character.esize - 8, craftLocation],
+    ["elixirdex1", 1, craftLocation],
+    ["elixirdex2", 1, craftLocation],
+    ["elixirint1", 1, craftLocation],
+    ["elixirint2", 1, craftLocation],
+    ["elixirstr1", 1, craftLocation],
+    ["elixirstr2", 1, craftLocation],
+    ["elixirvit1", 1, craftLocation],
+    ["elixirvit2", 1, craftLocation],
+    ["cloverstud", 1, craftLocation],
+    ["scribeorb", 1, craftLocation],
+    ["glacierseal", 1, craftLocation],
+    // ["firestaff", character.esize - 6, craftLocation],
+    ["firestars", character.esize - 6, craftLocation],
+    ["basketofeggs", 1, homeLocation],
+    ["lanternshield", 1, craftLocation],
+  ];
+  for (const [item, quantity, place] of table) {
+    try {
+      await craft(item, quantity, place);
+    } catch (e) {
+      console.warn(`craft ${item}:`, e);
+    }
+  }
 }
 
 /** Respawn, events, gathering, the walk home and emergency banking, one step at a time */
@@ -485,10 +488,10 @@ async function merchantRoute() {
 
   const canGather = !hasEventToJoin && !isInvFull(GATHER.freeSlots);
 
-  if (!hasEventToJoin) maybeOpenDungeon();
+  if (!hasEventToJoin) await maybeOpenDungeon();
 
-  if (canGather && !is_on_cooldown("mining")) goMining();
-  else if (canGather && !is_on_cooldown("fishing")) goFishing();
+  if (canGather && !is_on_cooldown("mining")) await goMining();
+  else if (canGather && !is_on_cooldown("fishing")) await goFishing();
   else if (
     !hasEventToJoin &&
     !isGathering() &&
@@ -513,6 +516,9 @@ async function merchantRoute() {
       if (character.esize <= freeBefore) jamStoreAt = Date.now();
       else invJammed = false;
     });
+
+  // A miss has no cooldown, so the next pass recasts at once
+  if (canGather && isMerchantIdle() && isRecastDue()) return 0;
 }
 
 /**
@@ -552,7 +558,8 @@ function startMerchantLoops() {
   runChoreLoop(merchantRoute);
   runChoreLoop(merchantStand);
   runChoreLoop(merchantUpkeep, MERCHANT_LOOPS.upkeepGapMs);
-  runChoreLoop(merchantImprove);
+  runChoreLoop(merchantUpgrade);
+  runChoreLoop(compoundInv);
   runChoreLoop(merchantDisposal);
   runChoreLoop(merchantCraft);
 
