@@ -568,6 +568,7 @@ function startMerchantLoops() {
   runSelfPacedLoop(cavalryOneeyeLoop);
   runSelfPacedLoop(merchantAttackLoop, { nextDelayMs: getLoopInterval });
   runSelfPacedLoop(merchantScoutingLoop);
+  runSelfPacedLoop(collectPartyLoot);
 }
 
 /**

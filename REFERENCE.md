@@ -168,9 +168,19 @@ trigger it. Two lists, checked *before* the duty is taken:
 - **`OPEN_DUTIES` (`buy_potions`, `buff_mluck`) — anyone.** Deliberate. Handing a passer-by a
   stack of potions or an mluck is the point; it costs us a walk and some gold we have plenty of.
   Same spirit as the fighter listener's `magiport` case, which is likewise open to anyone.
-- **`OWNED_DUTIES` (`inv_full`, `elixir`, `xptome`) — `isOwnedCharacter` only.** These move *our*
-  items: `inv_full` makes the merchant collect a character's whole inventory, and the two stock
-  duties spend bank items and gold on a named recipient.
+- **`OWNED_DUTIES` (`elixir`, `xptome`, `dungeon_item`) — `isOwnedCharacter` only.** These
+  spend bank items and gold on a named recipient.
+
+**Loot pickup is the merchant's call, not the fighters'.** A fighter that keeps gear sets (the
+tank priest) sits near a full bag all the time, so a per-fighter "bag full" cm brought the
+merchant over about once a minute. Now `collectPartyLoot` (merchant_service.19.js) reads every
+fighter's published `esize` and walks over only when the fighters on its realm have
+`lootPickup.partyFreeSlots` (8) or fewer free slots between them; on arrival it tells every
+fighter in reach, so one visit empties them all. Before that, a fighter at 2 free slots hands
+loot to a nearby partner (`shareBagWithPartner`, basic_function.7.js): onto a stack the partner
+already has first (published as `stackRoom`), which costs the partner no slot, then into free
+slots only while the partner keeps more than 4. `inv_full` is no longer accepted as a cm; it is
+only the duty `collectPartyLoot` runs through `runDuty`.
 
 `isOwnedCharacter` (basic_function.7.js) tests `CODE_SLOTS`, not `partyMems`/`getMyCharacters()`
 — see "Two party rosters" below, this is a third and wider question. An off-roster character of

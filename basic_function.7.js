@@ -568,6 +568,102 @@ setInterval(() => {
   }
 }, 100);
 
+/** Snowballs to send from this slot: only the biggest snowball slot is kept, capped at 200. */
+function excessSnowballs(index) {
+  let keepSlot = -1;
+  character.items.forEach((it, i) => {
+    if (it?.name === "snowball" && (keepSlot < 0 || it.q > character.items[keepSlot].q))
+      keepSlot = i;
+  });
+  const q = character.items[index].q;
+  return index === keepSlot ? Math.max(0, q - 200) : q;
+}
+
+/** Items a fighter never hands away, besides upgraded, locked and desiredElixir */
+const keptItems = [
+  "tracker",
+  "hpot1",
+  "mpot1",
+  "cdragon",
+  "oxhelmet",
+  "spookyamulet",
+  "xptome",
+  "xpbooster",
+  "goldbooster",
+  "luckbooster",
+  "suckerpunch",
+  "lanternshield",
+  "elixirluck",
+];
+
+/** @returns {number} how many of the item in this slot may leave the bag */
+function sendableQuantity(index) {
+  const item = character.items[index];
+  if (
+    !item ||
+    item.level > 0 ||
+    item.l ||
+    item.name === desiredElixir ||
+    keptItems.includes(item.name)
+  )
+    return 0;
+  if (item.name === "snowball") return excessSnowballs(index);
+  return item.q ?? 1;
+}
+
+const bagShare = {
+  atFreeSlots: 2,
+  untilFreeSlots: 4,
+  partnerReserve: 4,
+  reach: 400,
+  staleMs: 5000,
+};
+
+/** Hands loot to nearby partners when the bag is nearly full: onto their stacks first, which costs them no slot */
+async function shareBagWithPartner() {
+  if (character.esize > bagShare.atFreeSlots) return;
+
+  const partners = partyMems
+    .filter((name) => name !== character.name)
+    .map((name) => ({ entity: get_player(name), info: getCharacterInfo(name) }))
+    .filter(
+      ({ entity, info }) =>
+        entity &&
+        info?.esize !== undefined &&
+        Date.now() - info.at < bagShare.staleMs &&
+        distance(character, entity) <= bagShare.reach,
+    )
+    .map(({ entity, info }) => ({
+      name: entity.name,
+      free: info.esize,
+      stackRoom: { ...info.stackRoom },
+    }));
+  if (!partners.length) return;
+
+  // Only whole slots: a partial send frees nothing
+  const loot = character.items
+    .map((item, index) => ({ item, index, quantity: sendableQuantity(index) }))
+    .filter(({ item, quantity }) => quantity && quantity === (item.q ?? 1));
+  let free = character.esize;
+
+  for (const { item, index, quantity } of loot) {
+    let partner = partners.find(
+      (p) => (p.stackRoom[item.name] ?? 0) >= quantity,
+    );
+    if (partner) partner.stackRoom[item.name] -= quantity;
+    else if (free < bagShare.untilFreeSlots) {
+      partner = partners
+        .filter((p) => p.free > bagShare.partnerReserve)
+        .sort((lhs, rhs) => rhs.free - lhs.free)[0];
+      if (!partner) continue;
+      partner.free--;
+    } else continue;
+
+    await send_item(partner.name, index, quantity).catch((e) => log(e));
+    free++;
+  }
+}
+
 //// Interval threads
 // Code Messaging
 setInterval(async function () {
@@ -619,29 +715,10 @@ setInterval(async function () {
   if (get_entity(partyMerchant)) {
     send_gold(partyMerchant, character.gold - 1000000);
     await Promise.all(
-      character.items.map(async (item, index) => {
-        if (!item) return;
-        if (
-          item.level > 0 ||
-          [
-            "tracker",
-            "hpot1",
-            "mpot1",
-            "cdragon",
-            "oxhelmet",
-            "snowball",
-            "spookyamulet",
-            "xptome",
-            "xpbooster",
-            "goldbooster",
-            "luckbooster",
-            "suckerpunch",
-            desiredElixir,
-            "elixirluck",
-          ].includes(item.name)
-        )
-          return;
-        await send_item(partyMerchant, index, 1000).catch((e) => log(e));
+      character.items.map(async (_, index) => {
+        const quantity = sendableQuantity(index);
+        if (quantity)
+          await send_item(partyMerchant, index, quantity).catch((e) => log(e));
       }),
     );
   }
@@ -650,11 +727,9 @@ setInterval(async function () {
     (potion) => getTotalQuantityOf(potion) < POTION_REQUEST_AT,
   );
 
-  // Inventory check and potions
-  if (isInvFull(4)) {
-    log("Inventory full! Calling our merchant!");
-    send_cm(partyMerchant, { msg: "inv_full", ...obj });
-  } else if (!isInvFull(2) && potionToRestock) {
+  await shareBagWithPartner();
+
+  if (!isInvFull(2) && potionToRestock) {
     log(`Asking the merchant for some ${potionToRestock}...`);
     send_cm(partyMerchant, {
       msg: "buy_potions",

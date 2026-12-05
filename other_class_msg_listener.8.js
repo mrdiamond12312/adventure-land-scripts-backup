@@ -12,27 +12,9 @@ character.on("cm", async function ({ name, message }) {
       log("The merchant is nearby, sending compoundable");
 
       await Promise.all(
-        character.items.map(async (item, index) => {
-          if (!item) return;
-          if (
-            item.level > 0 ||
-            [
-              "tracker",
-              "hpot1",
-              "mpot1",
-              "cdragon",
-              "oxhelmet",
-              "snowball",
-              "spookyamulet",
-              "xptome",
-              "xpbooster",
-              "goldbooster",
-              "luckbooster",
-              "lanternshield",
-            ].includes(item.name)
-          )
-            return;
-          await send_item(partyMerchant, index, 9999);
+        character.items.map(async (_, index) => {
+          const quantity = sendableQuantity(index);
+          if (quantity) await send_item(partyMerchant, index, quantity);
         }),
       );
       send_cm(partyMerchant, "inv_ok");

@@ -21,7 +21,21 @@ function characterStatus(entity) {
     y: entity.y,
     rip: entity.rip,
     target: entity.target,
+    esize: entity.esize,
+    stackRoom: stackRoomOf(entity.items),
   };
+}
+
+/** @returns {Object} item name -> the most one of its stacks still takes */
+function stackRoomOf(items = []) {
+  const room = {};
+  for (const item of items) {
+    const max = G.items[item?.name]?.s;
+    if (!item?.q || !max || item.l || item.p) continue;
+    const left = (max === true ? 9999 : max) - item.q;
+    room[item.name] = Math.max(room[item.name] ?? 0, left);
+  }
+  return room;
 }
 
 /** @param {Object} fields - merged into what this character publishes */
@@ -44,7 +58,7 @@ function publishCharacterStatus() {
   )
     return;
   lastStatus = { json, at: now };
-  publishCharacterInfo({ ...status, at: now });
+  publishCharacterInfo({ ...status, server: getCurrentServer(), at: now });
 }
 
 /**

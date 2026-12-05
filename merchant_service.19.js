@@ -1,7 +1,7 @@
 /** Duties a passer-by may ask for — buffing and stocking strangers is deliberate */
 const OPEN_DUTIES = ["buy_potions", "buff_mluck"];
 /** Duties that move our own items, so they need one of our characters behind them */
-const OWNED_DUTIES = ["inv_full", "elixir", "xptome", "dungeon_item"];
+const OWNED_DUTIES = ["elixir", "xptome", "dungeon_item"];
 
 character.on("cm", async function ({ name, message }) {
   const msg = message?.msg;
@@ -12,6 +12,49 @@ character.on("cm", async function ({ name, message }) {
   // Gated ahead of the lock so an unwanted msg can't park the merchant on a route
   if (!isServiceable) return;
 
+  await runDuty(name, message);
+});
+
+const lootPickup = {
+  partyFreeSlots: 8,
+  ownFreeSlots: 10,
+  staleMs: 10_000,
+  pollMs: 5_000,
+};
+
+/** Fetches the fighters' loot once the ones on our realm are down to partyFreeSlots between them */
+async function collectPartyLoot() {
+  if (character.rip || isInvFull(lootPickup.ownFreeSlots)) return lootPickup.pollMs;
+
+  const bags = partyMems
+    .map((name) => ({ name, info: getCharacterInfo(name) }))
+    .filter(
+      ({ info }) =>
+        info?.esize !== undefined &&
+        !info.rip &&
+        info.server === getCurrentServer() &&
+        Date.now() - info.at < lootPickup.staleMs,
+    );
+  const free = bags.reduce((sum, { info }) => sum + info.esize, 0);
+  if (!bags.length || free > lootPickup.partyFreeSlots) return lootPickup.pollMs;
+
+  // An instance can't be walked into
+  const fullest = bags
+    .filter(({ info }) => !info.in || info.in === info.map)
+    .sort((lhs, rhs) => lhs.info.esize - rhs.info.esize)[0];
+  if (!fullest) return lootPickup.pollMs;
+
+  const { map, x, y } = fullest.info;
+  await runDuty(fullest.name, { msg: "inv_full", map, x, y });
+  return lootPickup.pollMs;
+}
+
+/**
+ * Takes the duty lock and serves one duty, stepping out of an event fight or a gather.
+ * @param {string} name requesting character
+ * @param {object} message the duty, with the map/x/y to serve it at
+ */
+async function runDuty(name, message) {
   if (isInvFull()) {
     return;
   }
@@ -33,7 +76,7 @@ character.on("cm", async function ({ name, message }) {
   } finally {
     releaseDuty(lock);
   }
-});
+}
 
 /**
  * @param {string} name requesting character
@@ -83,7 +126,9 @@ async function serveDuty(name, message) {
     case "inv_full":
       console.warn(`Go collecting ${name}'s inventory at ${message.map}`);
       await moveInReachOf(name, message, DELIVERY_RANGE);
-      send_cm(name, "inv_full_merchant_near");
+      for (const member of partyMems)
+        if (isRequesterInReach(member, DELIVERY_RANGE))
+          send_cm(member, "inv_full_merchant_near");
       await sleep(5000);
       break;
 
