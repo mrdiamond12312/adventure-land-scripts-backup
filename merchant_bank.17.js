@@ -61,6 +61,8 @@ const STORE_ABLE = [
 
 const SALE_ABLE = [
   "snowball", // above SALE_KEEP
+  "pumpkinspice", // above SALE_KEEP
+  "hotchocolate", // above SALE_KEEP
   // "smoke",
   "vgloves",
   "mcape",
@@ -105,9 +107,9 @@ const SALE_ABLE = [
   "epyjamas",
 
   //Christmas loots
-  // "xmashat",
-  // "xmassweater",
-  // "xmaspants",
+  "xmashat",
+  "xmassweater",
+  "xmaspants",
   // "warmscarf",
 
   // Sell and replace by crypt's loots
@@ -132,7 +134,11 @@ const SALE_ABLE = [
 // ---------------------------------------------------------------------------
 
 /** Saleables kept up to this count, bank first; the rest is sold */
-const SALE_KEEP = { snowball: 800 };
+const SALE_KEEP = {
+  snowball: 800,
+  pumpkinspice: 9999,
+  hotchocolate: 365 * 24,
+};
 
 /** Bank floors in door order from town, each to the map whose door leads down into it */
 const BANK_FLOORS = {
@@ -1012,7 +1018,7 @@ function takeDungeonKeep(item, keeps) {
 
 /** @returns {boolean} whether the sell sweep takes this item */
 function isSaleableItem(item) {
-  if (!item || item.l) return false;
+  if (!item || item.l || isHeldFailstackFodder(item)) return false;
   if (!SALE_ABLE.includes(item.name) || isCraftIngredient(item.name))
     return false;
 

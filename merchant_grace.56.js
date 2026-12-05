@@ -29,8 +29,12 @@ const UPGRADE_CONFIG = {
 /** Vendor item failed on purpose */
 const FAILSTACK_FODDER = "helmet";
 
-/** Spare leveled copies failed before a helmet is bought: these sets plus vendor gear, `pull` per bank visit */
-const FAILSTACK_POOL = { sets: ["bunny", "wanderers"], pull: 3 };
+/** Spare leveled copies failed before a helmet is bought: these sets and items plus vendor gear, `pull` per bank visit */
+const FAILSTACK_POOL = {
+  sets: ["bunny", "wanderers"],
+  items: ["xmashat", "xmassweater", "xmaspants"],
+  pull: 3,
+};
 
 /** Gold kept before any fodder is bought */
 const FAILSTACK_GOLD_FLOOR = 100_000_000;
@@ -504,7 +508,9 @@ function isPoolFodder(item, newLevel) {
   if (!def?.upgrade || UPGRADE_CONFIG[item.name]) return false;
   if (IGNORE.includes(item.name) || isCraftIngredient(item.name)) return false;
   return (
-    FAILSTACK_POOL.sets.includes(def.set) || !!findVendorMerchantOf(item.name)
+    FAILSTACK_POOL.items.includes(item.name) ||
+    FAILSTACK_POOL.sets.includes(def.set) ||
+    !!findVendorMerchantOf(item.name)
   );
 }
 
