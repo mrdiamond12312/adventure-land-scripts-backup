@@ -7,12 +7,23 @@ const DISMANTLE_LIST = [
   // "swordofthedead",
 ];
 
-/**
- * Bag slots a trip needs free before it sets off. It has to clear the ceiling
- * freeBagSlotForWork sells up to, or a trip takes the slot the purge just
- * opened for a scroll, plus the 4 the rod/pickaxe craft branches below ask for.
- */
-const GATHER_FREE_SLOTS = RETRIEVE_SCROLL_SLOTS + 4;
+const GATHER = {
+  /**
+   * Bag slots a trip needs free before it sets off. It has to clear the ceiling
+   * freeBagSlotForWork sells up to, or a trip takes the slot the purge just
+   * opened for a scroll, plus the 4 the rod/pickaxe craft branches below ask for.
+   */
+  freeSlots: RETRIEVE_SCROLL_SLOTS + 4,
+  /** Longest a gather may hold off duties before it reaches its channel */
+  walkHoldMs: 180_000,
+  /** Hold past a cast's longest channel, for the next tick to recast a miss */
+  recastSlackMs: 1_000,
+  /** Mp other skills leave untouched so a gather can still cast */
+  mpReserve: 2 * Math.max(G.skills.fishing.mp, G.skills.mining.mp),
+};
+
+/** Until when the running gather holds off duties, 0 while none does */
+let gatherHeldUntil = 0;
 
 async function equipBroom() {
   const currentWeapon = character.slots.mainhand;
@@ -31,7 +42,7 @@ function shouldGoChilling() {
   if (character.c.mining || character.c.fishing) return true;
 
   // Without room for the loot there is no trip, so nothing should defer to one
-  if (isInvFull(GATHER_FREE_SLOTS)) return false;
+  if (isInvFull(GATHER.freeSlots)) return false;
 
   return (
     (!is_on_cooldown("fishing") &&
@@ -43,22 +54,10 @@ function shouldGoChilling() {
   );
 }
 
-/** Longest a gather may hold off duties before it reaches its channel */
-const GATHER_HOLD_MAX_MS = 180_000;
-
-/** Casts retried while the server still has us moving from the walk */
-const GATHER_CAST_RETRIES = 3;
-
-/** When the running gather set off for its spot, undefined while none is */
-let gatherStartedAt = undefined;
-
-/** @returns {boolean} whether a gather is walking to its spot or channelling */
+/** @returns {boolean} whether a gather is walking, channelling or between casts */
 function isGathering() {
   if (character.c.fishing || character.c.mining) return true;
-  return (
-    gatherStartedAt !== undefined &&
-    Date.now() - gatherStartedAt < GATHER_HOLD_MAX_MS
-  );
+  return Date.now() < gatherHeldUntil && shouldGoChilling();
 }
 
 /** @returns {boolean} whether a duty or another trip took the merchant over mid-gather */
@@ -73,8 +72,8 @@ function isGatherPreempted() {
  * @param {string} toolId
  */
 async function walkAndGather(skill, location, toolId) {
-  const startedAt = Date.now();
-  gatherStartedAt = startedAt;
+  const walkHold = Date.now() + GATHER.walkHoldMs;
+  gatherHeldUntil = walkHold;
   try {
     if (
       character.real_x != location.x ||
@@ -91,7 +90,7 @@ async function walkAndGather(skill, location, toolId) {
       if (isGatherPreempted()) return;
     }
 
-    if (character.mp > 120) {
+    if (character.mp > G.skills[skill].mp) {
       log(skill === "fishing" ? "Fishin!" : "Mining!");
       await equipBatch(
         { mainhand: toolId, offhand: undefined },
@@ -99,24 +98,19 @@ async function walkAndGather(skill, location, toolId) {
       );
       // equipBatch can bail without equipping; the next tick retries
       if (character.slots.mainhand?.name !== toolId) return;
-      for (let tries = 0; ; tries++) {
-        try {
-          return await use_skill(skill);
-        } catch (e) {
-          if (e?.reason !== "moving" || tries >= GATHER_CAST_RETRIES) throw e;
-          await sleep(Math.max(200, character.ping));
-          if (isGatherPreempted()) return;
-        }
-      }
+      // A miss has no cooldown: hold past the channel for the next tick's recast
+      gatherHeldUntil =
+        Date.now() + G.skills[skill].duration_max + GATHER.recastSlackMs;
+      await use_skill(skill);
     }
   } finally {
-    if (gatherStartedAt === startedAt) gatherStartedAt = undefined;
+    if (gatherHeldUntil === walkHold) gatherHeldUntil = 0;
   }
 }
 
 async function goFishing() {
   if (
-    isInvFull(GATHER_FREE_SLOTS) ||
+    isInvFull(GATHER.freeSlots) ||
     smart.moving ||
     isAdvanceSmartMoving ||
     character.c.mining ||
@@ -158,7 +152,7 @@ async function goFishing() {
 
 async function goMining() {
   if (
-    isInvFull(GATHER_FREE_SLOTS) ||
+    isInvFull(GATHER.freeSlots) ||
     smart.moving ||
     isAdvanceSmartMoving ||
     character.c.mining ||

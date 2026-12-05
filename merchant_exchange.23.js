@@ -161,7 +161,7 @@ function getExchangeNpc(entry) {
  */
 function exchangeFrom(slot) {
   if (
-    character.mp > 400 &&
+    character.mp > G.skills.massexchangepp.mp + GATHER.mpReserve &&
     !is_on_cooldown("massexchangepp") &&
     !character.s.massexchangepp
   ) {
@@ -172,7 +172,7 @@ function exchangeFrom(slot) {
   }
 
   if (
-    character.mp >= G.skills.fishing.mp + G.skills.massexchange.mp &&
+    character.mp > G.skills.massexchange.mp + GATHER.mpReserve &&
     !is_on_cooldown("massexchange") &&
     !character.s.massexchange
   )

@@ -268,7 +268,7 @@ async function ensureOffering(isRareItem) {
 function activateMassProduction(pp = false) {
   if (
     pp &&
-    character.mp > 200 &&
+    character.mp > G.skills.massproductionpp.mp + GATHER.mpReserve &&
     !is_on_cooldown("massproductionpp") &&
     !character.s.massproductionpp
   ) {
@@ -276,7 +276,7 @@ function activateMassProduction(pp = false) {
     use_skill("massproductionpp");
   }
   if (
-    character.mp > 20 &&
+    character.mp > G.skills.massproduction.mp + GATHER.mpReserve &&
     !is_on_cooldown("massproduction") &&
     !character.s.massproduction
   ) {

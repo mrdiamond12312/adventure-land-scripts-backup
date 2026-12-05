@@ -484,7 +484,7 @@ async function merchantRoute() {
   // Events outrank chilling
   const hasEventToJoin = !!getEventToJoin() && !isAwaitingParcel();
 
-  const canGather = !hasEventToJoin && !isInvFull(GATHER_FREE_SLOTS);
+  const canGather = !hasEventToJoin && !isInvFull(GATHER.freeSlots);
 
   if (!hasEventToJoin) maybeOpenDungeon();
 
