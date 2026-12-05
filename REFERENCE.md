@@ -580,6 +580,13 @@ spot every 100ms and recast `massexchange` (30 mp, 50ms cooldown, eaten by each 
 50 mp, while fishing/mining cost 120 (design/skills.js); `walkAndGather` skipped the cast silently
 and `merchantRoute` kept picking the gather, so `moveHome` never ran. `massexchange` now keeps
 `fishing.mp + massexchange.mp` in reserve.
+(3) Rod out on the spot, then off to the bank, back to fish later: with the bag at exactly
+`GATHER_FREE_SLOTS`, `canGather` was false, so `merchantRoute` called `moveHome` during the rod
+`equipBatch` (it only checked `c.fishing`/`c.mining`, not the walk-and-cast window). The walk home
+made the server reject the cast `fishing_fail` / `moving`; live, a rejected cast does not start the
+cooldown (the GitHub server.js would). The rod swap also costs a slot (broom and `wbookhs` go in),
+so gathering stayed off and the bank took him. `merchantRoute` now gates `moveHome` on
+`!isGathering()`, and `walkAndGather` retries a `moving` rejection up to `GATHER_CAST_RETRIES`.
 
 ## smartMove sessions and magiport (`strategic_smart_move.21.js`)
 

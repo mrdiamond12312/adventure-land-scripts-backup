@@ -492,8 +492,7 @@ async function merchantRoute() {
   else if (canGather && !is_on_cooldown("fishing")) goFishing();
   else if (
     !hasEventToJoin &&
-    !character.c.mining &&
-    !character.c.fishing &&
+    !isGathering() &&
     !isOnDuty()
   )
     await moveHome();

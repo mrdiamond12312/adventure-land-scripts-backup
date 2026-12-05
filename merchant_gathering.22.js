@@ -46,6 +46,9 @@ function shouldGoChilling() {
 /** Longest a gather may hold off duties before it reaches its channel */
 const GATHER_HOLD_MAX_MS = 180_000;
 
+/** Casts retried while the server still has us moving from the walk */
+const GATHER_CAST_RETRIES = 3;
+
 /** When the running gather set off for its spot, undefined while none is */
 let gatherStartedAt = undefined;
 
@@ -96,7 +99,15 @@ async function walkAndGather(skill, location, toolId) {
       );
       // equipBatch can bail without equipping; the next tick retries
       if (character.slots.mainhand?.name !== toolId) return;
-      return await use_skill(skill);
+      for (let tries = 0; ; tries++) {
+        try {
+          return await use_skill(skill);
+        } catch (e) {
+          if (e?.reason !== "moving" || tries >= GATHER_CAST_RETRIES) throw e;
+          await sleep(Math.max(200, character.ping));
+          if (isGatherPreempted()) return;
+        }
+      }
     }
   } finally {
     if (gatherStartedAt === startedAt) gatherStartedAt = undefined;
