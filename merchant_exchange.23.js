@@ -15,7 +15,8 @@ var exchangeFetchAt = 0;
  * `holidayNpc` is walked to during holidayseason without a computer; out of
  * season the token goes through Xyn like the rest.
  * `keep` is held back from the bag total.
- * @type {{name: string, quantity: number, keep?: number, npc?: string, holidayNpc?: string}[]}
+ * `level` limits the entry to copies at exactly that level.
+ * @type {{name: string, quantity: number, keep?: number, level?: number, npc?: string, holidayNpc?: string}[]}
  */
 const EXCHANGE_QUEUE = [
   { name: "ornament", quantity: 20, keep: 10, holidayNpc: "ornaments" },
@@ -39,17 +40,42 @@ const EXCHANGE_QUEUE = [
   { name: "sixcake", quantity: 1, keep: 1 },
   { name: "seashell", quantity: 20, keep: 5000, npc: "fisherman" },
   { name: "leather", quantity: 40, npc: "leathermerchant" },
+  { name: "lostearring", quantity: 1, level: 2, npc: "pwincess" },
   // { name: "gemfragment", quantity: 50, npc: "gemmerchant" },
 ];
+
+/** @returns {boolean} whether this item counts toward the entry */
+function isExchangeItem(entry, item) {
+  return (
+    item?.name === entry.name &&
+    (entry.level === undefined || (item.level ?? 0) === entry.level)
+  );
+}
+
+/** @returns {number} copies of the entry in the bag */
+function countExchangeInBag(entry) {
+  return character.items.reduce(
+    (total, item) =>
+      isExchangeItem(entry, item) ? total + (item.q ?? 1) : total,
+    0,
+  );
+}
+
+/** @returns {Array<object>} bank slots holding the entry */
+function getExchangeBankSlots(entry) {
+  return getItemBankSlots(entry.name, true, true).filter((item) =>
+    isExchangeItem(entry, item),
+  );
+}
 
 /** @returns {boolean} whether bag and bank together hold enough of an entry to exchange */
 function hasExchangeStock(entry) {
   const owned = [
     ...character.items,
-    ...getItemBankSlots(entry.name, true, true),
+    ...getExchangeBankSlots(entry),
   ].reduce(
     (total, item) =>
-      item?.name === entry.name ? total + (item.q ?? 1) : total,
+      isExchangeItem(entry, item) ? total + (item.q ?? 1) : total,
     0,
   );
   return owned >= entry.quantity + (entry.keep ?? 0);
@@ -62,7 +88,7 @@ function hasExchangeStock(entry) {
 function locateExchangeStack(entry) {
   let best = -1;
   character.items.forEach((item, index) => {
-    if (item?.name !== entry.name || (item.q ?? 1) < entry.quantity) return;
+    if (!isExchangeItem(entry, item) || (item.q ?? 1) < entry.quantity) return;
     if (best === -1 || (item.q ?? 1) < (character.items[best].q ?? 1))
       best = index;
   });
@@ -71,7 +97,7 @@ function locateExchangeStack(entry) {
 
 /** @returns {boolean} whether the bag can spare one exchange past the keep */
 function canSpareExchange(entry) {
-  return getTotalQuantityOf(entry.name) >= entry.quantity + (entry.keep ?? 0);
+  return countExchangeInBag(entry) >= entry.quantity + (entry.keep ?? 0);
 }
 
 /** @returns {number} the bag slot to exchange an entry from now, or -1 */
@@ -96,9 +122,9 @@ async function prepareExchangeSlot(entry) {
     hasExchangeStock(entry) &&
     !isInvFull(1)
   ) {
-    const before = getTotalQuantityOf(entry.name);
-    await retrieveBankItem(entry.name, 0, { travel: false });
-    if (getTotalQuantityOf(entry.name) <= before) break;
+    const before = countExchangeInBag(entry);
+    await retrieveBankItem(entry.name, entry.level ?? 0, { travel: false });
+    if (countExchangeInBag(entry) <= before) break;
   }
 
   return getExchangeSlot(entry);
@@ -117,8 +143,9 @@ function getActiveExchangeEntry() {
 }
 
 /** @returns {boolean} whether the active exchange still wants this item in the bag */
-function isExchangeQueued(itemName) {
-  return getActiveExchangeEntry()?.name === itemName;
+function isExchangeQueued(item) {
+  const entry = getActiveExchangeEntry();
+  return !!entry && isExchangeItem(entry, item);
 }
 
 /** @returns {string|undefined} the npc to walk to for this entry now, if any */
@@ -181,10 +208,10 @@ function shouldKeepExchanging(entry) {
  */
 function getExchangeStockSlots(entry) {
   let needed =
-    entry.quantity + (entry.keep ?? 0) - getTotalQuantityOf(entry.name);
+    entry.quantity + (entry.keep ?? 0) - countExchangeInBag(entry);
   const picked = [];
 
-  for (const found of getItemBankSlots(entry.name, true, true)) {
+  for (const found of getExchangeBankSlots(entry)) {
     if (needed <= 0 || picked.length >= character.esize - EXCHANGE_FREE_SLOTS)
       break;
     picked.push(found);
@@ -220,9 +247,9 @@ async function fetchExchangeStock() {
 
   await runErrand(async () => {
     await equipBroom();
-    const before = getTotalQuantityOf(entry.name);
+    const before = countExchangeInBag(entry);
     await retrieveAll(slots, true);
-    if (getTotalQuantityOf(entry.name) <= before) exchangeFetchAt = Date.now();
+    if (countExchangeInBag(entry) <= before) exchangeFetchAt = Date.now();
   });
 }
 

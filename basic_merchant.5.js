@@ -569,6 +569,17 @@ function startMerchantLoops() {
   runSelfPacedLoop(merchantAttackLoop, { nextDelayMs: getLoopInterval });
   runSelfPacedLoop(merchantScoutingLoop);
   runSelfPacedLoop(collectPartyLoot);
+  runLoop({
+    skill: "busyBubble",
+    floorMs: 1500,
+    canUse: () =>
+      character.q?.upgrade ||
+      character.q?.compound ||
+      character.q?.exchange ||
+      character.c?.fishing ||
+      character.c?.mining,
+    cast: async () => parent.socket.emit("property", { typing: true }),
+  });
 }
 
 /**

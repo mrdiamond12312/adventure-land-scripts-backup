@@ -766,7 +766,7 @@ function isBagSupply(item) {
     BAG_SUPPLY_TYPES.includes(type) ||
     BAG_WORK_TYPES.includes(type) ||
     isCraftIngredient(item.name) ||
-    isExchangeQueued(item.name) ||
+    isExchangeQueued(item) ||
     isHeldForWitchBrew(item.name)
   );
 }
@@ -780,7 +780,7 @@ function getCraftSurplusIndices() {
   const stacks = {};
   character.items.forEach((item, index) => {
     if (!item || item.l || item.level || !G.items[item.name]?.s) return;
-    if (!isCraftIngredient(item.name) || isExchangeQueued(item.name)) return;
+    if (!isCraftIngredient(item.name) || isExchangeQueued(item)) return;
     if (BAG_SUPPLY_TYPES.includes(G.items[item.name].type)) return;
 
     (stacks[item.name] = stacks[item.name] ?? []).push({

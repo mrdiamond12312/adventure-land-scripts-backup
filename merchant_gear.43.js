@@ -79,7 +79,7 @@ function getMerchantOffhand(isArmed, feelingLucky) {
 
 function getMerchantAmulet(feelingLucky, isBusy) {
   if (feelingLucky) return "spookyamulet";
-  return isBusy ? "t2intamulet" : "warmscarf";
+  return isBusy ? "t2intamulet" : "jinglebell";
 }
 
 /**
@@ -112,6 +112,7 @@ function calculateMerchantEquipments(state = getMerchantGearState()) {
     amulet: getMerchantAmulet(feelingLucky, isBusy),
     // scareAwayMobs re-equips jacko itself when something actually aggroes us
     orb: feelingLucky ? "rabbitsfoot" : "jacko",
+    cape: "angelwings",
     chest: "tshirt4",
     pants: "pants",
     ring1: "canopener",

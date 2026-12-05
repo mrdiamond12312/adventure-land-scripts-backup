@@ -59,6 +59,9 @@ const KEEP_THRESHOLD = {
   belt: 2,
 };
 
+/** Highest level a compound may reach */
+const COMPOUND_MAX_LEVEL = { lostearring: 2 };
+
 const itemsHighestLevel = {};
 
 /** Bag slots a pull leaves free */
@@ -449,7 +452,10 @@ function selectRetrievableItems(itemId, isTargeted, inventoryEmptySlots) {
     // Clamped: a pile under its threshold keeps everything, and a bare
     // slice(0, negative) would count from the end and pull the low copies anyway
     const keep = getKeepThreshold(itemId);
-    pool = items.slice(0, Math.max(0, items.length - keep));
+    const cap = COMPOUND_MAX_LEVEL[name] ?? Infinity;
+    pool = items
+      .slice(0, Math.max(0, items.length - keep))
+      .filter((item) => (item.level ?? 0) < cap);
   }
 
   const workable = item_info({ name }).compound
@@ -684,6 +690,7 @@ async function findAndCompound() {
 
     const itemInfo = item_info(item);
     if (!itemInfo.compound) continue;
+    if (itemLevel >= (COMPOUND_MAX_LEVEL[itemName] ?? Infinity)) continue;
 
     // A compound lands at level + 1, so stop one short of the deepest target
     if (targeted && itemLevel >= getCraftTargetLevel(itemName)) continue;

@@ -440,6 +440,23 @@ if (parent.caracAL) {
   load_code(55);
 }
 
+/** cm types that pop the typing bubble over the sender (no chat message). */
+const CM_BUBBLE_TYPES = [
+  "magiport",
+  "party_heal",
+  "elixir",
+  "xptome",
+  "buff_mluck",
+  "dc-harakiri",
+  "loot-before-hopping",
+];
+const rawSendCm = send_cm;
+send_cm = function (to, data) {
+  if (CM_BUBBLE_TYPES.includes(data?.msg ?? data))
+    parent.socket.emit("property", { typing: true });
+  return rawSendCm(to, data);
+};
+
 // Strategic functions
 if (parent.caracAL) {
   parent.caracAL.load_scripts([
