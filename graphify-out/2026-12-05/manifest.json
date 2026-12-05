@@ -30,9 +30,9 @@
     "semantic_hash": "2c002b1a7e2c0463bca553081fe31123"
   },
   "basic_function.7.js": {
-    "mtime": 1796484236.0837903,
-    "seen": 1796484240.8015406,
-    "ast_hash": "2c351a9bc3036000f21a320e3d27f440",
+    "mtime": 1796485605.6695147,
+    "seen": 1796485622.2343729,
+    "ast_hash": "22c0e8383a7a4f5f7e8e660670ae7fde",
     "semantic_hash": ""
   },
   "basic_function_events.53.js": {
@@ -60,10 +60,10 @@
     "semantic_hash": ""
   },
   "basic_function_loot.48.js": {
-    "mtime": 1796421621.8746028,
-    "seen": 1796421650.9275455,
-    "ast_hash": "af5f5422aee1b907c201dd769ddac098",
-    "semantic_hash": "af5f5422aee1b907c201dd769ddac098"
+    "mtime": 1796485605.410753,
+    "seen": 1796485622.2353737,
+    "ast_hash": "bcc839e8de274fee3b8e1a14a49c1bea",
+    "semantic_hash": ""
   },
   "basic_function_trips.46.js": {
     "mtime": 1796421621.9138458,
@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "basic_warrior.9.js": {
-    "mtime": 1796421622.1456707,
-    "seen": 1796421650.9275455,
-    "ast_hash": "64de3f1d75130bd88f20ee73313fc860",
+    "mtime": 1796484549.8557446,
+    "seen": 1796484558.4820352,
+    "ast_hash": "f3fcfdf74f1bb0fffb2fe705971aa382",
     "semantic_hash": ""
   },
   "basic_with_regen.s.1.js": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "REFERENCE.md": {
-    "mtime": 1796484236.2036707,
-    "seen": 1796484240.8015406,
-    "ast_hash": "91dc5c429e2a951df1a996999a759b86",
+    "mtime": 1796485606.8164942,
+    "seen": 1796485622.2353737,
+    "ast_hash": "20aa1268f140c0fea8e22ae0d6cd04d5",
     "semantic_hash": ""
   }
 }

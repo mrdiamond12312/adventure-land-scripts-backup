@@ -71,6 +71,13 @@ const POTION_REQUEST_AT = 200;
 
 const LOOTING_LIMIT = 15;
 var isLooting = false;
+/** chest id → its drop data, mtype and drop time; stored so a reconnect can still open it */
+var chestSources = {};
+const CHEST_STORE_KEY = `chestSources:${character.name}:${server.region}${server.id}`;
+const CHEST_OPEN_CAP = 1000;
+const CHEST_SOURCE_RANGE = 40;
+/** The server opens a chest older than 8 minutes at goldm 1 */
+const CHEST_STALE_MS = 7 * 60 * 1000;
 
 /** Farthest a chest pays the opener's goldm; past 400 the server opens it dry */
 const CHEST_OPEN_REACH = 390;
@@ -86,14 +93,52 @@ const MIDAS_GEAR = {
   cape: "horsecapeg",
 };
 
-/** @returns {number} chest count that triggers a midas loot */
-function midasLootingThreshold() {
-  const currentTarget = get_target();
-  const modifier =
-    currentTarget?.type === "monster"
-      ? Math.max(5000 / currentTarget.hp, 1)
-      : 1;
-  return LOOTING_LIMIT * modifier;
+/** "drop" handler: a monster chest lands where its still-listed monster died */
+function tagChestSource(data) {
+  for (const id in chestSources) if (!parent.chests[id]) delete chestSources[id];
+
+  let source;
+  let best = CHEST_SOURCE_RANGE;
+  for (const mob of Object.values(parent.entities)) {
+    if (mob.type !== "monster") continue;
+    const dist = simple_distance(mob, data);
+    if (dist <= best) {
+      best = dist;
+      source = mob;
+    }
+  }
+  const { x, y, map, chest, items } = data;
+  chestSources[data.id] = { x, y, map, chest, items, mtype: source?.mtype, at: Date.now() };
+  set(CHEST_STORE_KEY, chestSources);
+}
+
+/** The server keeps a chest until opened; a gone one answers chest_opened {gone} */
+function restoreChests() {
+  Object.assign(chestSources, get(CHEST_STORE_KEY));
+  for (const [id, chest] of Object.entries(chestSources))
+    if (!parent.chests[id]) parent.add_chest({ ...chest, id });
+}
+
+function chestLootingLimit(chest) {
+  const hp = G.monsters[chestSources[chest.id]?.mtype]?.hp;
+  return hp ? LOOTING_LIMIT * Math.max(5000 / hp, 1) : LOOTING_LIMIT;
+}
+
+function isMidasLootDue(chests) {
+  return (
+    chests.length >= midasLootingThreshold(chests) ||
+    chests.some((chest) => Date.now() - chestSources[chest.id]?.at > CHEST_STALE_MS)
+  );
+}
+
+/** Each chest counts toward its own monster's limit */
+function midasLootingThreshold(chests) {
+  if (!chests.length) return LOOTING_LIMIT;
+  const weight = chests.reduce(
+    (sum, chest) => sum + 1 / chestLootingLimit(chest),
+    0,
+  );
+  return chests.length / weight;
 }
 
 /**
@@ -105,10 +150,15 @@ function isChestInMidasReach(chest, opener = character) {
   return simple_distance(chest, opener) <= CHEST_OPEN_REACH;
 }
 
+/** Out of party, the server refuses a chest whose items do not fit */
+function canOpenChest(chest) {
+  return character.party || character.esize > 0 || !chest.items;
+}
+
 /** @returns {object[]} chests whose opening pays our goldm */
 function midasChestsInReach() {
-  return Object.values(parent.chests).filter((chest) =>
-    isChestInMidasReach(chest),
+  return Object.values(parent.chests).filter(
+    (chest) => canOpenChest(chest) && isChestInMidasReach(chest),
   );
 }
 
@@ -121,11 +171,8 @@ function isMonsterTargetingUs() {
 
 /** @returns {boolean} whether to wear MIDAS_GEAR */
 function wantsMidasGear() {
-  return (
-    MIDAS_CHARACTER.includes(character.name) &&
-    !character.cave &&
-    midasChestsInReach().length >= midasLootingThreshold()
-  );
+  if (!MIDAS_CHARACTER.includes(character.name) || character.cave) return false;
+  return isMidasLootDue(midasChestsInReach());
 }
 
 /**
@@ -181,10 +228,11 @@ async function lootCaveChests(chests) {
  * @param {boolean} [forced] - the chests are being left behind
  */
 async function midasLooting(forced = false) {
-  const chests = Object.values(parent.chests);
+  let chests = Object.values(parent.chests);
 
   // A cave chest pays the shared purse at face value, so no gear changes it
   if (character.cave) return lootCaveChests(chests);
+  chests = chests.filter(canOpenChest);
 
   const isMidasUser = MIDAS_CHARACTER.includes(character.name);
 
@@ -205,7 +253,6 @@ async function midasLooting(forced = false) {
     .map((id) => get_player(id))
     .filter((player) => player && MIDAS_CHARACTER.includes(player.name));
 
-  const lootingThreshold = midasLootingThreshold();
   const isTravelling =
     (smart.moving || isAdvanceSmartMoving) && !smartmoveDebug;
 
@@ -214,9 +261,7 @@ async function midasLooting(forced = false) {
       const inReach = chests.filter((chest) => isChestInMidasReach(chest));
       const isDue =
         forced ||
-        (isTravelling
-          ? inReach.length > 0
-          : inReach.length >= lootingThreshold);
+        (isTravelling ? inReach.length > 0 : isMidasLootDue(inReach));
       if (!isDue) return;
       if (!forced && !isTravelling && midasSlotsPending().length) return;
 
@@ -241,20 +286,14 @@ async function midasLooting(forced = false) {
       const toOpen = forced
         ? [...inReach, ...chests.filter((chest) => !inReach.includes(chest))]
         : inReach;
-      let breakFlag = lootingThreshold * 2;
-      for (const chest of toOpen) {
-        if (breakFlag-- <= 0) break;
+      for (const chest of toOpen.slice(0, CHEST_OPEN_CAP))
         promises.push(parent.open_chest(chest.id));
-      }
     } else if (partyMidasUsers.length) {
-      if (forced || (isTravelling && chests.length >= lootingThreshold)) {
+      if (forced || isTravelling) {
         isLooting = true;
         shouldReset = true;
 
-        let breakFlag = lootingThreshold * 2;
-        for (const chest of chests) {
-          if (breakFlag-- <= 0) break;
-
+        for (const chest of chests.slice(0, CHEST_OPEN_CAP)) {
           if (
             partyMidasUsers.every(
               (player) => !isChestInMidasReach(chest, player),
@@ -266,7 +305,7 @@ async function midasLooting(forced = false) {
       }
     } else if (
       (bestLooterCharacter?.name === character.name || !bestLooterCharacter) &&
-      Object.keys(get_chests()).length
+      chests.length
     ) {
       isLooting = true;
       shouldReset = true;

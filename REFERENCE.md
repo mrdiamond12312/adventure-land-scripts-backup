@@ -4128,6 +4128,27 @@ no bonus, and the travelling branch opened everything in reach in whatever was w
   skips the `penalty_cd` bail (which used to drop the loot right before a hop), tries the set, then
   opens everything: in reach first, the rest dry, since they would be lost. The other fighters, on a
   forced call, open the chests out of every Midas user's reach without waiting for the threshold.
+
+### Threshold by the chest's own monster (2026-12-05)
+
+The threshold used to scale with the looter's current target's *current* hp, so at Franky it was 15
+while hitting Franky and climbed past 700 on a dying nerfedmummy. The server's `drop` payload names no
+monster, but a monster chest lands at the monster's death spot, and the dead monster is still in
+`parent.entities` when `drop` arrives: `tagChestSource` tags the chest with the nearest monster within
+40px and its drop time. Each chest weighs `1 / chestLootingLimit` (15 × max(5000 / base hp, 1);
+untagged counts as 15) and the loot is due at weight 1, or once any chest in reach is 7 minutes old,
+before the 8-minute `stale` cut. The open cap went from threshold × 2 to 1000 a pass
+(`CHEST_OPEN_CAP`): `open_chest` costs 0.1 of the 200-per-4s call budget, so a full pass is 100.
+A disconnect reloads the client, whose `chests` start empty and are never resent, but the server keeps
+a chest in its global `chests` until someone opens it, and the client's `open_chest` emits the id
+whether or not it knows the chest. So `chestSources` keeps each chest's drop data in `set()`, per
+character and realm (a hop reloads the code, and another realm's chests would read as in reach), and `restoreChests` puts them back with `parent.add_chest` at load. An id already opened
+answers `chest_opened {gone: true}` and the client drops it, so a dead id is tried once. Out of
+party the server opens a chest only if `can_add_items` takes all its items (`loot_no_space`), and the
+chest stays; retried every 100ms loop a pile of those would hit the call limit. `canOpenChest` skips a
+chest with items (the `drop` count) while out of party with no empty slot; gold-only chests still
+open. In a party the server hands unplaceable items to lost-and-found, so nothing is skipped. Travelling
+non-Midas fighters open the chests out of Midas reach at once.
 - Chests out of the Midas user's reach are no longer opened by it until something forces the loot.
 
 ## Agitate and cleave share one mp floor (`warriorAoeMpFloor`, 2026-10-13)

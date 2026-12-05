@@ -576,6 +576,10 @@ if (parent.leadSkillTimeout)
   parent.socket.off("skill_timeout", parent.leadSkillTimeout);
 parent.leadSkillTimeout = leadSkillTimeout;
 parent.socket.on("skill_timeout", leadSkillTimeout);
+restoreChests();
+if (parent.tagChestSource) parent.socket.off("drop", parent.tagChestSource);
+parent.tagChestSource = tagChestSource;
+parent.socket.on("drop", tagChestSource);
 
 potionLoop();
 startCosmeticSkillLoops();
