@@ -1631,6 +1631,8 @@ async function bankLoop() {
   if (!hasVisitedBank && isWitchBrewDue()) return scheduleNextBankRun(5_000);
   // A due or running gather goes first; a bag too full to gather banks anyway
   if (hasVisitedBank && shouldGoChilling()) return scheduleNextBankRun(5_000);
+  // A walk already under way (moveHome holds no duty) finishes first
+  if (smart.moving || isAdvanceSmartMoving) return scheduleNextBankRun(5_000);
 
   // An event fight holds the duty too, so banking waits for it to end
   const lock = takeDuty(DUTY.ERRAND);

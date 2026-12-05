@@ -172,7 +172,7 @@ function exchangeFrom(slot) {
   }
 
   if (
-    character.mp > 50 &&
+    character.mp >= G.skills.fishing.mp + G.skills.massexchange.mp &&
     !is_on_cooldown("massexchange") &&
     !character.s.massexchange
   )

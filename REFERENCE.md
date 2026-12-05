@@ -571,6 +571,16 @@ merchant off a boss, by design.
 the merchant's CPU climbs); `sortInv` waits while any duty is held, a long event included; any
 `runLoop` cast that resolves a number is taken as its next delay.
 
+**Seen in-game 2026-12-05, fixed.** (1) Gather → home → bank → home: a bank run deferred by
+`shouldGoChilling` came due the moment the gather ended, and `bankLoop` took the `ERRAND` lock
+without checking the movement flags, so its forced `goToBankFloor` overrode `moveHome`'s walk
+(which holds no duty). `bankLoop` now waits while `smart.moving`/`isAdvanceSmartMoving`.
+(2) Parked on the fishing spot, exchanging, not fishing: with a computer `exchangeFrom` runs on the
+spot every 100ms and recast `massexchange` (30 mp, 50ms cooldown, eaten by each exchange) down to
+50 mp, while fishing/mining cost 120 (design/skills.js); `walkAndGather` skipped the cast silently
+and `merchantRoute` kept picking the gather, so `moveHome` never ran. `massexchange` now keeps
+`fishing.mp + massexchange.mp` in reserve.
+
 ## smartMove sessions and magiport (`strategic_smart_move.21.js`)
 
 Findings from the "bots ask for magiport though the mage isn't near the destination" debugging
