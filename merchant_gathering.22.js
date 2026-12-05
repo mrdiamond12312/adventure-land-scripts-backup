@@ -16,8 +16,6 @@ const GATHER = {
   freeSlots: RETRIEVE_SCROLL_SLOTS + 4,
   /** Longest a gather may hold off duties before it reaches its channel */
   walkHoldMs: 180_000,
-  /** Hold past a cast's longest channel, for the next tick to recast a miss */
-  recastSlackMs: 1_000,
   /** Mp other skills leave untouched so a gather can still cast */
   mpReserve: 2 * Math.max(G.skills.fishing.mp, G.skills.mining.mp),
 };
@@ -99,8 +97,7 @@ async function walkAndGather(skill, location, toolId) {
       // equipBatch can bail without equipping; the next tick retries
       if (character.slots.mainhand?.name !== toolId) return;
       // A miss has no cooldown: hold past the channel for the next tick's recast
-      gatherHeldUntil =
-        Date.now() + G.skills[skill].duration_max + GATHER.recastSlackMs;
+      gatherHeldUntil = Date.now() + G.skills[skill].duration_max + character.ping;
       await use_skill(skill);
     }
   } finally {

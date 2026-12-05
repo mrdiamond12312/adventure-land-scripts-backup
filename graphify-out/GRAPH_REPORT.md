@@ -1,9 +1,9 @@
 # Graph Report - adventure-land-scripts-backup  (2026-12-06)
 
 ## Corpus Check
-- 67 files · ~200,119 words
+- 67 files · ~200,183 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
+- Unclassified: 5 file(s) not represented in the graph (top: (none) 5)
 
 ## Summary
 - 1781 nodes · 3532 edges · 74 communities (57 shown, 17 thin omitted)
@@ -11,7 +11,7 @@
 - Token cost: 392,176 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7318527c`
+- Built from commit: `75acb059`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -99,11 +99,11 @@
   REFERENCE.md → strategic_fn.11.js
 - `Witch's Cipher gathering (getWitchGatherPlan)` --references--> `getWitchGatherPlan()`  [EXTRACTED]
   REFERENCE.md → basic_function_events.53.js
-- `Handing a seasonal boss to leeches (getBaitedBoss)` --references--> `getBaitedBoss()`  [EXTRACTED]
+- `One impact swap for every class on slot leases (maybeImpactSwap)` --references--> `maybeImpactSwap()`  [EXTRACTED]
   REFERENCE.md → strategic_fn.11.js
-- `Per-tick gear selection from whole inventory` --references--> `equipBatch()`  [EXTRACTED]
-  README.md → strategic_fn.11.js
-- `Equip batching vs penalty_cd (equipBatch)` --references--> `equipBatch()`  [EXTRACTED]
+- `Warp vest (useWarp)` --references--> `useWarp()`  [EXTRACTED]
+  REFERENCE.md → merchant_gear.43.js
+- `Tanking priest scores gear by heal time (pickTankGear)` --references--> `pickTankGear()`  [EXTRACTED]
   REFERENCE.md → strategic_fn.11.js
 
 ## Import Cycles
@@ -356,16 +356,16 @@ Nodes (24): avgDmgTaken(), avgPartyDmgTaken(), calculateDamage(), getEnRouteTarg
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `The crypt run is judged, not listed (crypt_fighter_strat.16.js)` connect `dungeon_fighter_strat.57.js` to `Crypt Fight`, `Daily Event Bosses`, `basic_warrior.9.js`, `Kiting & Targeting`, `merchant_luring.24.js`, `Fighter targeting chain (selectFightTarget order)`?**
-  _High betweenness centrality (0.105) - this node is a cross-community bridge._
+  _High betweenness centrality (0.085) - this node is a cross-community bridge._
 - **Are the 17 inferred relationships involving `startMerchantLoops()` (e.g. with `basic_merchant.5.js` and `getLoopInterval()`) actually correct?**
   _`startMerchantLoops()` has 17 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Leader sends party invites (partyMems[0])`, `Server hopping for bosses`, `adventureland_mongodb server repo` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Merchant Bank Storage` be split into smaller, more focused modules?**
   _Cohesion score 0.05700852189244784 - nodes in this community are weakly interconnected._
-- **Why does `kaansoral/adventureland_mongodb server source` connect `merchant_luring.24.js` to `dungeon_fighter_strat.57.js`, `merchant_frenzinesss.100.js`, `Upgrade Grace Planning`, `growth_tracker.34.js`, `Bosses before the Witch (HOP_RULES / planHop)`, `character_info.55.js`?**
-  _High betweenness centrality (0.087) - this node is a cross-community bridge._
+- **Why does `weaponPiercing()` connect `getImpactSwapIns` to `Mage Gear & Skills`, `Combat Calc & Roles`?**
+  _High betweenness centrality (0.068) - this node is a cross-community bridge._
 - **Should `dungeon_fighter_strat.57.js` be split into smaller, more focused modules?**
   _Cohesion score 0.05927405927405927 - nodes in this community are weakly interconnected._
-- **Why does `Fighter targeting chain (selectFightTarget order)` connect `Fighter targeting chain (selectFightTarget order)` to `dungeon_fighter_strat.57.js`, `Cave Run Strategy`, `Crypt Fight`, `Daily Event Bosses`, `special_mob_fighter_strat.28.js`, `Farming Strategy`?**
-  _High betweenness centrality (0.073) - this node is a cross-community bridge._
+- **Why does `pickMageGear()` connect `Mage Gear & Skills` to `getImpactSwapIns`?**
+  _High betweenness centrality (0.068) - this node is a cross-community bridge._

@@ -838,10 +838,21 @@ class StrategicSmartMove {
     }
 
     const waitPromise = this.waitForNewMap();
+    const answer = parent.push_deferred("transport");
     parent.socket.emit("transport", { to: map, s: spawn });
+    // Settles early only on a refusal; success and in_progress wait for new_map
+    const refusal = answer.then(
+      (result) => (result?.failed ? result : waitPromise),
+      (result) => result ?? { failed: true },
+    );
 
     try {
-      await waitPromise;
+      const result = await Promise.race([waitPromise, refusal]);
+      if (result?.failed)
+        console.warn(
+          `Transport to ${map} refused:`,
+          result.reason ?? result.response,
+        );
     } catch (error) {
       console.warn("Transport timeout! Current map:", character.map);
     }
@@ -867,7 +878,12 @@ class StrategicSmartMove {
       this.cancelTown();
     }
 
-    if (SMART_MOVE_CONFIG.LOOP_DEBUG) console.warn(toPosition);
+    const spot = (p) =>
+      p.x === undefined
+        ? (p.map ?? p)
+        : `${p.map ?? character.map} ${Math.round(p.x)},${Math.round(p.y)}`;
+    if (toPosition)
+      console.warn(`smartMove → ${spot(toPosition)} (from ${spot(character)})`);
 
     if (!can_walk(character)) return;
 
