@@ -359,6 +359,7 @@ async function mainLoop() {
   try {
     desiredElixir = "pumpkinspice";
     assignRoles();
+    maybeEndBufferVisit();
 
     // buff();
 

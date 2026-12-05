@@ -16,6 +16,78 @@ const REALM_BEAT_STALE_MS = 30_000;
 /** Per character, whoever deploys it */
 const DEPLOY_COOLDOWN_MS = 60_000;
 
+/** ROGUE2's rspeed visits: a normal rogue session, ended by maybeEndBufferVisit */
+const BUFFER_VISIT = {
+  /** {level, licenceMs, visitAt, at}: he writes the first two on the way out, the deployer visitAt */
+  key: "bufferRogue",
+  /** Licence time a visit needs */
+  minLicenceMs: 30_000,
+  /** How long before the last visit's buff runs out he is sent */
+  leadMs: 3 * 60_000,
+  /** A buff with less left than this still needs him, as getRspeedBuffee refreshes it */
+  freshMs: 2.22e6,
+  /** He leaves after this even if someone was never buffed */
+  maxVisitMs: 3 * 60_000,
+  /** Below this much licence time he uses one more from his bag on the way out */
+  restockMs: 2 * 60_000,
+};
+
+const bufferVisit = { startedAt: Date.now(), isEnding: false };
+
+/** ROGUE2, from the rogue's mainLoop: once the roster's rspeed is fresh, stock licence time, publish it and log out */
+async function maybeEndBufferVisit() {
+  if (
+    character.name !== ROGUE2 ||
+    !parent.caracAL ||
+    bufferVisit.isEnding ||
+    character.level < G.skills.rspeed.level
+  )
+    return;
+
+  const isDone = partyMems.every(
+    (name) =>
+      name === character.name ||
+      get_player(name)?.s.rspeed?.ms > BUFFER_VISIT.freshMs,
+  );
+  if (!isDone && Date.now() - bufferVisit.startedAt < BUFFER_VISIT.maxVisitMs)
+    return;
+
+  bufferVisit.isEnding = true;
+  const licenceMs = () => character.s.licenced?.ms ?? 0;
+  const licenceSlot = locate_item("licence");
+  if (licenceMs() < BUFFER_VISIT.restockMs && licenceSlot !== -1) {
+    const before = licenceMs();
+    consume(licenceSlot);
+    await waitUntil(() => licenceMs() > before, 3000);
+  }
+  set(BUFFER_VISIT.key, {
+    ...get(BUFFER_VISIT.key),
+    level: character.level,
+    licenceMs: licenceMs(),
+    at: Date.now(),
+  });
+  await midasLooting(true);
+  parent.caracAL.shutdown();
+}
+
+/**
+ * @param {string[]} roster
+ * @returns {boolean} whether to send ROGUE2 now, an extra past the realm limit on his licence
+ */
+function isBufferVisitDue(roster) {
+  const state = get(BUFFER_VISIT.key);
+  return (
+    !!state &&
+    state.level >= G.skills.rspeed.level &&
+    state.licenceMs >= BUFFER_VISIT.minLicenceMs &&
+    Date.now() - (state.visitAt ?? 0) >
+      G.conditions.rspeed.duration - BUFFER_VISIT.leadMs &&
+    !roster.includes(ROGUE) &&
+    !parent.caracAL.siblings.includes(ROGUE2) &&
+    !isCaveUnderway()
+  );
+}
+
 /** @returns {{realm: string, region: string, id: string, members: string[], ranger: string, healer: string, by: string, at: number}|undefined} the fresh party plan */
 function getPartyPlan() {
   const plan = get(PARTY_PLAN_LS_KEY);
@@ -134,7 +206,7 @@ function deployCharacters() {
 
     if (isWithParty && character.ctype === "merchant")
       others
-        .filter((id) => !roster.includes(id))
+        .filter((id) => !roster.includes(id) && id !== ROGUE2)
         .forEach(async (id) => {
           send_cm(id, "dc-harakiri");
           await sleep(character.ping);
@@ -146,6 +218,11 @@ function deployCharacters() {
       .forEach((id) =>
         deployCharacterOnce(id, id === partyMerchant ? null : realm),
       );
+
+    if (isWithParty && isBufferVisitDue(roster)) {
+      set(BUFFER_VISIT.key, { ...get(BUFFER_VISIT.key), visitAt: Date.now() });
+      deployCharacterOnce(ROGUE2, realm);
+    }
   } else if (!parent.caracAL && !character.controller) {
     const hosted = SEPARATE_MERCHANT_WINDOW
       ? allCharacters.filter((id) => (id === partyMerchant) === isMerchant())
@@ -198,7 +275,10 @@ async function fitPartyRoster(plan) {
   const { siblings } = parent.caracAL;
   const members = plan.members ?? partyMems;
   const fighters = siblings.filter(
-    (id) => getRealmBeat(id) && getRealmBeat(id).ctype !== "merchant",
+    (id) =>
+      id !== ROGUE2 &&
+      getRealmBeat(id) &&
+      getRealmBeat(id).ctype !== "merchant",
   );
   const extras = fighters.filter((id) => !members.includes(id)).sort();
   const missing = members
@@ -384,6 +464,7 @@ const DYNAMIC_PARTY_PRESETS = {
     HEALER = PRIEST;
 
     if (
+      USE_ROGUE_SWAP &&
       globalParty &&
       globalParty.some((id) => knownTankers.includes(id)) &&
       !serverCurrentlyHasLiveEvent()

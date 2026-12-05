@@ -13,6 +13,8 @@ var partyMems = ["MooohMoooh", "CowTheMooh", "MowTheCooh"];
 const MAGE = "MowTheCooh";
 const WARRIOR = "MooohMoooh";
 const ROGUE = "MooohSteak";
+/** Buffer only: deployed past the realm limit on licence time to rspeed the party */
+const ROGUE2 = "MooohStab";
 const RANGER1 = "MoohThatCow";
 const RANGER2 = "CupidCow";
 const PRIEST = "CowTheMooh";
@@ -32,6 +34,9 @@ const knownTankers = ["CrownPriest", "Hierophant", ...trustedPartners];
 /** Cave of Many Dreams — the one switch for the daily run, loader and all */
 var USE_CAVE_STRATEGY = true;
 
+/** The main rogue swaps in for the priest to rspeed, while a known tanker partners us */
+var USE_ROGUE_SWAP = false;
+
 const CODE_SLOTS = {
   MoohThatCow: { script: 32 },
   CowTheMooh: { script: 2 },
@@ -41,6 +46,7 @@ const CODE_SLOTS = {
   MoohChan: { script: 5 },
   CupidCow: { script: 32 },
   MooohSteak: { script: 31 },
+  MooohStab: { script: 31 },
 };
 
 /** Home realm of anyone not listed in HOME_SERVERS */

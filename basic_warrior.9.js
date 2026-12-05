@@ -166,7 +166,12 @@ function getWarriorCast() {
         !isCleaveDue() &&
           maybeImpactSwap(attackTarget, {
             weaponsFrom: IMPACT_SWAP_WEAPON_ALLOW_LIST,
-            swapWeapons: ["candycanesword"],
+            // vhammer + ololipop: paleclaw only
+            swapWeapons:
+              character.slots.mainhand?.name === "vhammer" &&
+              character.slots.offhand?.name === "ololipop"
+                ? []
+                : ["candycanesword"],
             prefer: ["frenzy"],
           }),
       ].filter(Boolean),

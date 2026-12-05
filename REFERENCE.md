@@ -5233,6 +5233,44 @@ and publishes it. The others carry it out. Every character loads the file.
     in-brew deaths, a 2s storage lag, an owner crash, native windows) ended every one with the party
     home and no redundant deploys.
 
+### The rspeed visit, and the Licence to Kill (2026-12-05)
+
+The main rogue still swaps in for the priest (`shouldDeployRogue` in basic_function_events.53.js).
+His turn opens once `RSPEED_DURATION - RSPEED_MARGIN` (45 min − 45s) has passed since
+`rogueLastDeployed`, and lasts `RSPEED_MARGIN` (45s). He leaves through the plan refresh (≤10s),
+then `followPartyPlan` (≤5s), then looting. That is why he can be seen for 30–60s.
+Known gap: `setRogueSpeedLastDeployment` stamps even when the ent-field gate then refuses, which
+uses up that turn without him being deployed. Off since 2026-12-05 (`USE_ROGUE_SWAP = false` in
+slot 7): with earth far away, nobody covers the party while the priest is out.
+
+- **Server facts** (node/server.js, server_functions.js, live data.js v18327):
+  - `licence` (Licence to Kill, 25M, sold by Crun, the `thief` NPC). Using one (`consume`) adds
+    `s.licenced = {ms: +7 min}`, and it stacks.
+  - `is_player_allowed` runs **at login only** and skips `is_free` players. A licenced character
+    passes itself and isn't counted for the others. Expiry kicks nobody.
+  - `player.s` timers tick only while online, and `s` is saved and restored across logout. So
+    7 minutes of licence is 7 minutes of *online* time, spendable in short visits.
+  - `rspeed`: level 40, 320 mp, range 320, 45 min (`2700000`).
+- **The buffer rogue** (`ROGUE2` = MooohStab, runs basic_rogue.31.js like the main rogue, in no
+  roster preset):
+  - **Deploy** (`deployCharacters`, caracAL only): with the party, when `isBufferVisitDue` holds.
+    That needs his published `bufferRogue` state to show level ≥ 40 and ≥ 30s of licence; his
+    last visit to be over 42 min old (the buff's duration − `leadMs`); the main rogue not on the
+    roster; him not already online; and no cave run. The deployer stamps `visitAt` first, so a
+    failed login waits for the next turn instead of retrying every 30s.
+  - **Visit**: a normal rogue session. He follows the party's targets, and his usual rspeed loop
+    buffs them (the holiday tree trip included). `maybeEndBufferVisit`, called from his
+    `mainLoop`, ends it from level 40: once every roster member he sees has rspeed > 2.22e6 left,
+    or after 3 min. On the way out he uses a `licence` from his bag if under 2 min is left,
+    publishes `{level, licenceMs}`, loots and shuts down.
+  - Exempt from the merchant's off-roster shutdown and from `fitPartyRoster`'s `fighters`.
+  - **Bootstrap**: nothing deploys him until he has published once. Under 40 he plays like any
+    rogue (levelling). His first session at 40+ ends the same way and publishes. Licences in his
+    bag are restocked by hand.
+  - caracAL config: `enabled: false`, script `adventure-land-scripts-backup/basic_rogue.31.js`.
+    Native deploy isn't wired.
+  - He doesn't replace the main rogue's swap, which still runs on its own timer.
+
 `pickWitchMix` fallback (2026-10-22): when no affordable mix could still be the answer (or after
 the day's crack), it brews the affordable *untried* mix with the most expected right places,
 since a ruled-out mix still pays per right place. It only does so above `WITCH_MIN_MIX_PARCELS`
