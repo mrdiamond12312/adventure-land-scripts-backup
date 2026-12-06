@@ -162,6 +162,23 @@ function midasChestsInReach() {
   );
 }
 
+/**
+ * @param {string[]} names
+ * @returns {boolean} whether one of them is in our map instance, by its published info
+ */
+function isAnyInMyInstance(names) {
+  return names.some((name) => {
+    const info = getCharacterInfo(name);
+    return (
+      info &&
+      !info.rip &&
+      info.server === getCurrentServer() &&
+      info.in === character.in &&
+      Date.now() - info.at < 5 * CHARACTER_STATUS_HEARTBEAT_MS
+    );
+  });
+}
+
 /** @returns {boolean} whether any monster targets us */
 function isMonsterTargetingUs() {
   return Object.values(parent.entities).some(
@@ -233,9 +250,17 @@ async function midasLooting(forced = false) {
 
   // A cave chest pays the shared purse at face value, so no gear changes it
   if (character.cave) return lootCaveChests(chests);
-  chests = chests.filter(canOpenChest);
-
   const isMidasUser = MIDAS_CHARACTER.includes(character.name);
+  const partiedMidasUsers = MIDAS_CHARACTER.filter((name) =>
+    parent.party_list?.includes(name),
+  );
+  if (
+    isMerchant()
+      ? isAnyInMyInstance(partyMems)
+      : !isMidasUser && isAnyInMyInstance(partiedMidasUsers)
+  )
+    return;
+  chests = chests.filter(canOpenChest);
 
   // Early exit: do NOT touch isLooting here
   if (
