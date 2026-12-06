@@ -86,8 +86,7 @@ function refineTarget(target) {
           .filter(
             (mob) =>
               !mob.target &&
-              !mob.mtype.startsWith("target") &&
-              !MELEE_IGNORE_LIST.includes(mob.mtype) &&
+              !isRiskyToPull(mob) &&
               isPullBrave(mob, mobsOnMe) &&
               !canOneShotWithWeapon(heldWeaponInfo, [mob]) &&
               partyDmgRecieved + calculateDamage(mob, character) <
@@ -273,10 +272,7 @@ function getCurseTarget() {
   );
 }
 
-/** Mobs worth an absorb gamble while a stranger holds them; only 5% of casts on a stranger land */
-const ABSORB_GAMBLE_MOBS = ["mimic", "grinch"];
-
-/** Absorb on a stranger costs this many times its mp and needs this level (server.js absorb) */
+/** Absorb on a stranger (only 5% of casts land) costs this many times its mp and needs this level (server.js absorb) */
 const ABSORB_STRANGER_MP_MULT = 6;
 const ABSORB_STRANGER_MIN_LEVEL = 75;
 
@@ -288,13 +284,7 @@ function getAbsorbGambleTarget() {
   if (character.mp - cost < partyHealMpFloor()) return;
   if (getMyCharacters().some((name) => isAllyInEmergency(name))) return;
 
-  const allies = getAlliedNames();
-  for (const mob of Object.values(parent.entities)) {
-    if (mob.type !== "monster" || mob.dead) continue;
-    if (!ABSORB_GAMBLE_MOBS.includes(mob.mtype)) continue;
-    if (!mob.target || allies.has(mob.target)) continue;
-    if (KNOWN_TANKERS.includes(mob.target)) continue;
-
+  for (const mob of getAggroMobsToTake()) {
     const holder = get_player(mob.target);
     if (holder && is_in_range(holder, "absorb")) return holder;
   }
@@ -402,7 +392,7 @@ function getZapTarget() {
       is_in_range(entity, "zapperzap") &&
       !entity.immune &&
       !entity["1hp"] &&
-      !entity.mtype.startsWith("target") &&
+      !isTrainingTarget(entity) &&
       !isBaitHeld(entity, baitedBoss),
   );
 

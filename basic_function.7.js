@@ -30,6 +30,8 @@ const MIDAS_CHARACTER = [MAGE, ROGUE, "CrownPriest"];
 // Outsiders we team up with — their tank changes what the party can hold
 const TRUSTED_PARTNERS = ["earthPri", "earthWar"];
 const KNOWN_TANKERS = ["CrownPriest", "Hierophant", ...TRUSTED_PARTNERS];
+/** Mobs our tank takes off any stranger but a known tanker: priest absorb, warrior taunt (coop mobs only) */
+const TAKE_AGGRO_MOBS = ["mimic", "grinch"];
 
 /** Cave of Many Dreams — the one switch for the daily run, loader and all */
 var USE_CAVE_STRATEGY = true;

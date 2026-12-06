@@ -397,6 +397,34 @@ function hasSlowingAbility(mob) {
   return SLOWING_ABILITIES.some((skill) => !!mob?.abilities?.[skill]);
 }
 
+/** @returns {boolean} whether it is a target dummy (targetron, ...) no pull skill may aggro */
+function isTrainingTarget(mob) {
+  return !!mob?.mtype?.startsWith("target");
+}
+
+/** @returns {Object[]} TAKE_AGGRO_MOBS held by a stranger who is not a known tanker */
+function getAggroMobsToTake() {
+  const allies = getAlliedNames();
+  return Object.values(parent.entities).filter(
+    (mob) =>
+      mob.type === "monster" &&
+      !mob.dead &&
+      TAKE_AGGRO_MOBS.includes(mob.mtype) &&
+      mob.target &&
+      !allies.has(mob.target) &&
+      !KNOWN_TANKERS.includes(mob.target),
+  );
+}
+
+/** @returns {boolean} whether no pull or AOE (taunt, agitate, cleave, cburst) may aggro it */
+function isRiskyToPull(mob) {
+  return (
+    MELEE_IGNORE_LIST.includes(mob.mtype) ||
+    isTrainingTarget(mob) ||
+    hasWatchoutAbility(mob)
+  );
+}
+
 function isHarmlessMob(mob) {
   if (!mob) return false;
 

@@ -104,14 +104,8 @@ async function usePullSkills() {
         mobsLeftAfterCleave(listOfNoTargetMonsterInRange).length >= 2;
 
       // Mob Safety Check: No bad mobs in the list
-      const safeToAgitateMobs = !listOfNoTargetMonsterInRange.some(
-        (mob) =>
-          MELEE_IGNORE_LIST.includes(mob.mtype) ||
-          mob.mtype.startsWith("target") ||
-          WATCHOUT_ABILITIES.some((skill) =>
-            Object.keys(mob.abilities ?? {}).includes(skill),
-          ),
-      );
+      const safeToAgitateMobs =
+        !listOfNoTargetMonsterInRange.some(isRiskyToPull);
 
       // Mob Target Check: Agitate won't steal from others or cooperative mobs
       const myCharacters = getMyCharacters();
@@ -181,15 +175,12 @@ async function usePullSkills() {
           )
           .find(
             (mob) =>
-              !WATCHOUT_ABILITIES.some((skill) =>
-                Object.keys(mob.abilities ?? {}).includes(skill),
-              ) &&
+              !isRiskyToPull(mob) &&
               calculateDamage(mob, character) + partyDmgRecieved <
                 healReceivableAmount &&
               is_in_range(mob, "taunt") &&
               !isBaitHeld(mob) &&
               !isHandsOffMob(mob) &&
-              !mob.mtype.startsWith("target") &&
               (!mob.target ||
                 partyMems
                   .filter((id) => id !== character.name)

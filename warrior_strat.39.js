@@ -328,7 +328,6 @@ function getSafeCleaveWeapon(strategyName) {
   if (
     !cleaveWeapon ||
     mobsList.some((mob) => MELEE_IGNORE_LIST.includes(mob.mtype)) ||
-    mobsList.some((mob) => !mob.target && mob.mtype.startsWith("target")) ||
     mobsList.length === 0
   )
     return;
@@ -366,13 +365,7 @@ function getSafeCleaveWeapon(strategyName) {
         listOfNoTargetMonsterInRange.length === 0
       : listOfNoTargetMonsterInRange.length === 0;
 
-  const hasRiskyMob = allMobs.some(
-    (mob) =>
-      MELEE_IGNORE_LIST.includes(mob.mtype) ||
-      WATCHOUT_ABILITIES.some((skill) =>
-        Object.keys(mob.abilities ?? {}).includes(skill),
-      ),
-  );
+  const hasRiskyMob = allMobs.some(isRiskyToPull);
 
   const hasBurningNonAggro = listOfNoTargetMonsterInRange.some(
     (mob) => mob.abilities?.burn,

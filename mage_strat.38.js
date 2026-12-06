@@ -603,13 +603,9 @@ function getMonstersToCBurst() {
         !mob.immune &&
         !isHandsOffMob(mob) &&
         is_in_range(mob, "cburst") &&
-        !mob.mtype.startsWith("target") &&
-        !MELEE_IGNORE_LIST.includes(mob.mtype) &&
+        !isRiskyToPull(mob) &&
         calculateDamage(mob, partyTanker) < MAX_MOB_DPS &&
-        mob.range < character.range - 20 &&
-        !WATCHOUT_ABILITIES.some((skill) =>
-          Object.keys(mob.abilities ?? {}).includes(skill),
-        ),
+        mob.range < character.range - 20,
     )
     .sort((lhs, rhs) => distance(character, rhs) - distance(character, lhs));
 

@@ -5200,6 +5200,16 @@ HP race come first, and the party goes back to the Witch afterwards.
   75, the 1200-mp cast still leaves `partyHealMpFloor()`, no ally `isAllyInEmergency`, and the
   holder in absorb range. Once a cast lands, the priest holds the mimic (attack 2600), and the
   warrior's friendly taunt can take it from there.
+- **Taking aggro off strangers** (2026-12-06). `TAKE_AGGRO_MOBS` (config in 7, now mimic +
+  grinch) feeds `getAggroMobsToTake` (strategic_fn.11.js): the mob is held by someone neither
+  ours nor in `KNOWN_TANKERS` (which includes `TRUSTED_PARTNERS`). The priest gambles absorb on
+  the holder. The warrior taunts it, but only off a party or same-coop holder: server.js taunt
+  redirects only when `is_same(attacker, holder, 1)`, so the warrior takes only `cooperative` mobs
+  (the grinch, off any coop hitter). The mimic is not coop: it stays the priest's 5% absorb gamble.
+- **No pulls on target dummies.** `isTrainingTarget` (`target*` mtypes, e.g. targetron) is part of
+  `isRiskyToPull` with `MELEE_IGNORE_LIST` and `WATCHOUT_ABILITIES`. Every pull and AOE gate uses
+  it: priest taunt pull, pull-mode taunt and agitate, cleave, mage cburst. The zapper and the
+  warrior's defensive taunts check `isTrainingTarget` alone.
 - Checked with the harness, feeding `entities` through the real socket handlers. All 13 cases
   matched: hop and stay, a stranger's target, a stale sighting, a spent one, snipe vs. a live
   crabxx, the fatigue budget at 70 / 35 / 20 min to a home window, a sighting on our own realm,

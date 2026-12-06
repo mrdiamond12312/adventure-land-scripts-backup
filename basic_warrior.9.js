@@ -70,7 +70,7 @@ function getOffTankTauntTarget() {
         !entity.cooperative &&
         entity.damage_type === "physical" &&
         allies.includes(entity.target) &&
-        !entity.mtype.startsWith("target") &&
+        !isTrainingTarget(entity) &&
         !MELEE_IGNORE_LIST.includes(entity.mtype) &&
         is_in_range(entity, "taunt") &&
         calculateDamage(entity, character) < OFF_TANK_MAX_MOB_DPS &&
@@ -213,6 +213,18 @@ function getTauntTarget() {
   )
     return baitedBoss;
 
+  // Only coop for warrior, priest take any (5% gamble)
+  const aggroToTake = getAggroMobsToTake().find((mob) => {
+    const holder = get_player(mob.target);
+    return (
+      mob.cooperative &&
+      holder &&
+      isCoopFriendly(holder, mob) &&
+      is_in_range(mob, "taunt")
+    );
+  });
+  if (aggroToTake) return aggroToTake;
+
   const heldMobToTake = getWarriorHeldMobs().find(
     (mob) => mob.target !== character.name && is_in_range(mob, "taunt"),
   );
@@ -242,7 +254,7 @@ function getTauntTarget() {
         ) &&
         calculateDamage(entity, character) < 3000 &&
         !entity.cooperative &&
-        !entity.mtype.startsWith("target") &&
+        !isTrainingTarget(entity) &&
         is_in_range(entity, "taunt"),
     )
     .sort((lhs, rhs) => rhs.attack - lhs.attack)[0];
@@ -252,7 +264,7 @@ function getTauntTarget() {
   const shouldTauntTarget =
     target &&
     !isBaitHeld(target) &&
-    !target.mtype?.startsWith("target") &&
+    !isTrainingTarget(target) &&
     (!target.target ||
       (target.target !== character.name &&
         partyMems.includes(target.target) &&
