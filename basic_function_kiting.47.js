@@ -217,7 +217,7 @@ function countStrangerRogues() {
 /**
  * Leaving the map ports the grinch after his target, so off main the drag walks him out to Kane.
  * @returns {Object|undefined} a point inside a main spawn, as near its center as KANE_SPAWN_RANGE
- *   from Kane allows; the one nearest Kane
+ *   from Kane allows; the one nearest Kane, else Kane himself
  */
 function getGrinchKaneSpot() {
   if (
@@ -240,7 +240,7 @@ function getGrinchKaneSpot() {
       return isInside && { map: "main", x, y };
     })
     .filter(Boolean)
-    .sort((lhs, rhs) => distance(lhs, kane) - distance(rhs, kane))[0];
+    .sort((lhs, rhs) => distance(lhs, kane) - distance(rhs, kane))[0] ?? kane;
 }
 
 /** @returns {Object|undefined} where the route drags its boss right now */
@@ -439,9 +439,13 @@ async function resolveKiteTarget(target) {
     }
 
     const isBaited = !!boss && getBaitedBoss()?.id === boss.id;
+    const isKnownTankerHolding =
+      bossType === "grinch"
+        ? KNOWN_TANKERS.includes(boss?.target)
+        : isKnownTankerAround();
     if (
       partyMems.includes(PRIEST) &&
-      !isKnownTankerAround() &&
+      !isKnownTankerHolding &&
       !isBaited &&
       isDragWanted(route)
     )
