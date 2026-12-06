@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "basic_function_loot.48.js": {
-    "mtime": 1796590524.813888,
-    "seen": 1796590534.597642,
-    "ast_hash": "b358611e210b907b385f7ab7ebef2470",
+    "mtime": 1796590774.4598343,
+    "seen": 1796590784.3112507,
+    "ast_hash": "3053ff2cc119b19cff8494f09a69d50d",
     "semantic_hash": ""
   },
   "basic_function_trips.46.js": {
@@ -354,9 +354,9 @@
     "semantic_hash": "d5afee2319260658ef7343d08e750748"
   },
   "strategic_fn.11.js": {
-    "mtime": 1796569519.6358056,
-    "seen": 1796569529.3218102,
-    "ast_hash": "497b08ac92d7a2d323e5c3ab87e56d14",
+    "mtime": 1796592256.5797758,
+    "seen": 1796592263.9921331,
+    "ast_hash": "2736e68f8212bc37b72686edc796ec0a",
     "semantic_hash": ""
   },
   "strategic_smart_move.21.js": {

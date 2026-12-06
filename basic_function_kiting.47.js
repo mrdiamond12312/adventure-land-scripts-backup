@@ -166,7 +166,7 @@ var lastKitingTargetId = undefined;
 
 /**
  * Bosses the tank drags to a spot
- * @type {Object<string, {spot: Object, mtypes: string[], releaseAtSpot?: boolean, takeBackFromParty?: boolean, dragWhileLive?: string}>}
+ * @type {Object<string, {spot: Object, mtypes: string[], releaseAtSpot?: boolean, takeBackFromParty?: boolean, priestTanks?: boolean, dragWhileLive?: string}>}
  */
 const BOSS_DRAG_ROUTES = {
   franky: {
@@ -191,7 +191,7 @@ const BOSS_DRAG_ROUTES = {
     mtypes: ["mrgreen", "greenjr"],
     releaseAtSpot: true,
   },
-  grinch: { getSpot: getGrinchKaneSpot, mtypes: ["grinch"] },
+  grinch: { getSpot: getGrinchKaneSpot, mtypes: ["grinch"], priestTanks: true },
 };
 
 /** How far the drag spot may be from Kane for the kite around it to stay in his 320px luck aura */

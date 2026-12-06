@@ -2694,6 +2694,15 @@ function isOnPartyFarmSpot() {
   return distance(character, getFarm()) <= FARM_SPOT_SLACK;
 }
 
+/** @returns {boolean} whether a `priestTanks` drag boss is in view, whether or not it is being dragged */
+function isPriestTankedBossInView() {
+  return Object.values(BOSS_DRAG_ROUTES).some(
+    (route) =>
+      route.priestTanks &&
+      route.mtypes.some((type) => get_nearest_monster({ type })),
+  );
+}
+
 function assignRoles() {
   // An ally's drag counts even while we target something else, so we agree on its tanker
   const dragRoute =
@@ -2708,10 +2717,11 @@ function assignRoles() {
   }
 
   if (
-    server.status[dragRoute?.[0]]?.live &&
-    getDragSpot(dragRoute[1]) &&
     partyMems.includes(PRIEST) &&
-    !isDragReleased(dragRoute)
+    (isPriestTankedBossInView() ||
+      (server.status[dragRoute?.[0]]?.live &&
+        getDragSpot(dragRoute[1]) &&
+        !isDragReleased(dragRoute)))
   ) {
     TANKER = PRIEST;
     partyMems = rotateLeader(partyMems, TANKER);
