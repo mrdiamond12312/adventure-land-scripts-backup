@@ -67,17 +67,21 @@ function warriorFightModel(projected, picks, target, worn, context) {
       sum + ((slot in picks ? picks[slot] : worn[slot])?.explosion ?? 0),
     0,
   );
-  const splashed = explosion
-    ? Math.max(0, context.clusterOf(target, explosion / BLAST_DIVISOR) - 1)
+  // each splashed mob takes the main hit through its own armor, capped at its own hp
+  const splashHit = (hit * averageCritFactor(projected) * explosion) / 100;
+  const splash = explosion
+    ? context
+        .splashMobsOf(target, explosion / BLAST_DIVISOR)
+        .reduce(
+          (sum, mob) =>
+            sum +
+            Math.min(
+              splashHit * damage_multiplier(mob.armor ?? 0),
+              mob.hp ?? Infinity,
+            ),
+          0,
+        )
     : 0;
-  const splash = Math.min(
-    (hit *
-      averageCritFactor(projected) *
-      damage_multiplier(target.armor ?? 0) *
-      explosion) /
-      100,
-    hp,
-  );
 
   const burn = gearAbilityWith(picks, "burn", worn);
   const burnChance =
@@ -93,7 +97,7 @@ function warriorFightModel(projected, picks, target, worn, context) {
         )
       : 0;
 
-  const hitDps = hits * (main + splashed * splash);
+  const hitDps = hits * (main + splash);
   return { dps: hitDps + burnDps, hitDps };
 }
 
@@ -144,6 +148,19 @@ function pickWarriorWeapons(score, fixed, incumbents) {
     : pairs[0];
 }
 
+/** Publishes the hp per second worn lifesteal refills on `target`, for the healer's budget (lifestealCredit) */
+function publishLifestealHps(target, worn, context) {
+  const rate = (character.lifesteal ?? 0) / 100;
+  const hitDps =
+    rate && is_in_range(target, "attack")
+      ? warriorFightModel(character, {}, target, worn, context).hitDps
+      : 0;
+  publishCharacterInfo({
+    lifestealHps: rate * hitDps * LIFESTEAL_CREDIT.share,
+    lifestealAt: Date.now(),
+  });
+}
+
 /**
  * The weapon pair, then the rest of the gear scored around it. While mobs hit him, hp
  * saved counts like damage dealt: what the defenses block over the worn gear, and the
@@ -157,13 +174,17 @@ function pickWarriorGear(target, fixed) {
   const context = {
     incoming: avgDmgTaken(character),
     burnRivals: burnRivalRates(target),
-    clusterOf: (mob, radius) => {
+    splashMobsOf: (mob, radius) => {
       const key = Math.round(radius);
       if (!clusters.has(key))
-        clusters.set(key, numberOfMonsterAroundTarget(mob, radius));
+        clusters.set(
+          key,
+          mobsListAroundTarget(mob, radius).filter((other) => other.id !== mob.id),
+        );
       return clusters.get(key);
     },
   };
+  publishLifestealHps(target, worn, context);
   const score = (projected, picks) => {
     const model = warriorFightModel(projected, picks, target, worn, context);
     let value = model.dps;

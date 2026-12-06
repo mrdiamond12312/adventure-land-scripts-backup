@@ -2587,7 +2587,7 @@ function isAllyInEmergency(name) {
 
   return (
     ally.hp < ally.max_hp * OFF_TANK_EMERGENCY_HP_RATIO ||
-    avgDmgTaken(ally) > healerHps() * OFF_TANK_EMERGENCY_HEAL_SHARE
+    healLoad(ally) > healerHps() * OFF_TANK_EMERGENCY_HEAL_SHARE
   );
 }
 
@@ -2636,10 +2636,34 @@ function avgDmgTaken(characterEntity, dmgType = null) {
   );
 }
 
+/** Share of modeled lifesteal counted on, and how long a published rate holds */
+const LIFESTEAL_CREDIT = { share: 0.8, staleMs: 2000 };
+
+/** @returns {number} the hp per second this ally's own lifesteal refills, as published */
+function lifestealCredit(name) {
+  const info = getCharacterInfo(name);
+  return info?.lifestealHps &&
+    Date.now() - info.lifestealAt <= LIFESTEAL_CREDIT.staleMs
+    ? info.lifestealHps
+    : 0;
+}
+
+/** @returns {number} damage per second the healer has to cover on this ally: lifesteal netted off */
+function healLoad(characterEntity) {
+  if (!characterEntity) return 0;
+  return Math.max(
+    0,
+    avgDmgTaken(characterEntity) - lifestealCredit(characterEntity.name),
+  );
+}
+
 function avgPartyDmgTaken(partyList = partyMems, dmgType = null) {
   return partyList.reduce(
     (accumulator, member) =>
-      accumulator + avgDmgTaken(get_player(member), dmgType),
+      accumulator +
+      (dmgType
+        ? avgDmgTaken(get_player(member), dmgType)
+        : healLoad(get_player(member))),
     0,
   );
 }

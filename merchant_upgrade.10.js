@@ -40,7 +40,7 @@ const KEEP_THRESHOLD = {
   starkillers: 8,
   northstar: 5,
   orboftemporal: 6,
-  t2quiver: 16,
+  t2quiver: 8,
 
   helmet: 3,
   pants: 3,

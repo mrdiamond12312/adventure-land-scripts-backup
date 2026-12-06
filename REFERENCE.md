@@ -4390,6 +4390,20 @@ trigger held (an injured ally out of heal range, say) it fired about five times 
 `PARTYHEAL_MP_MARGIN` if that is more. The merchant's `party_heal` request is held to the same
 floor.
 
+### The heal budget nets off the warrior's lifesteal (`healLoad`, 2026-12-06)
+
+Every "can the healer keep up" check (the priest's taunt gate, `isOutHealed`, pulls, agitate,
+`isAllyInEmergency`) compared the full damage on each ally with `healerHps`. A lifestealing warrior
+heals part of that himself, so the priest taunted less than it could. In server.js lifesteal is
+`ceil(min(damage, target.hp) * lifesteal / 100)` per target hit, inside the splash loop, so
+explosion splash hits refill hp too. The warrior publishes `lifestealHps` from
+`warriorFightModel` on his worn gear against his target (main hit plus splash), only while it is in
+attack range, and `LIFESTEAL_CREDIT.share` (0.8) of it counts. `healLoad` subtracts it, capped
+at the ally's incoming damage, and drops a rate older than `staleMs`, so a warrior who stops
+picking gear stops counting. Raw `avgDmgTaken` is left alone: harakiri and the warrior's own gear
+score (which adds lifesteal itself) need the raw number. Calls that filter by damage type are
+not netted, because lifesteal is not split by type.
+
 ### Splash is read with `||`, not `??` (`splashOf`, 2026-10-17)
 
 `calculate_item_properties` starts every stat at 0, `explosion` and `blast` included, so on an
