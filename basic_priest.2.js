@@ -86,6 +86,7 @@ function refineTarget(target) {
           .filter(
             (mob) =>
               !mob.target &&
+              !mob.mtype.startsWith("target") &&
               !MELEE_IGNORE_LIST.includes(mob.mtype) &&
               isPullBrave(mob, mobsOnMe) &&
               !canOneShotWithWeapon(heldWeaponInfo, [mob]) &&

@@ -328,6 +328,7 @@ function getSafeCleaveWeapon(strategyName) {
   if (
     !cleaveWeapon ||
     mobsList.some((mob) => MELEE_IGNORE_LIST.includes(mob.mtype)) ||
+    mobsList.some((mob) => !mob.target && mob.mtype.startsWith("target")) ||
     mobsList.length === 0
   )
     return;

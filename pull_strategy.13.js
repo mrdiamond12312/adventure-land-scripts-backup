@@ -107,6 +107,7 @@ async function usePullSkills() {
       const safeToAgitateMobs = !listOfNoTargetMonsterInRange.some(
         (mob) =>
           MELEE_IGNORE_LIST.includes(mob.mtype) ||
+          mob.mtype.startsWith("target") ||
           WATCHOUT_ABILITIES.some((skill) =>
             Object.keys(mob.abilities ?? {}).includes(skill),
           ),
@@ -188,6 +189,7 @@ async function usePullSkills() {
               is_in_range(mob, "taunt") &&
               !isBaitHeld(mob) &&
               !isHandsOffMob(mob) &&
+              !mob.mtype.startsWith("target") &&
               (!mob.target ||
                 partyMems
                   .filter((id) => id !== character.name)
