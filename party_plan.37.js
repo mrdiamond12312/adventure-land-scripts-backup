@@ -466,7 +466,7 @@ const DYNAMIC_PARTY_PRESETS = {
     if (
       USE_ROGUE_SWAP &&
       globalParty &&
-      globalParty.some((id) => knownTankers.includes(id)) &&
+      globalParty.some((id) => KNOWN_TANKERS.includes(id)) &&
       !serverCurrentlyHasLiveEvent()
     ) {
       setRogueSpeedLastDeployment();

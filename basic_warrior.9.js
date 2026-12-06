@@ -10,8 +10,8 @@ if (parent.caracAL) {
 }
 
 // Kiting settings (unchanged)
-const originRangeRate = 0.9;
-rangeRate = originRangeRate;
+const ORIGIN_RANGE_RATE = 0.9;
+rangeRate = ORIGIN_RANGE_RATE;
 
 const IMPACT_SWAP_WEAPON_ALLOW_LIST = [
   "fireblade",
@@ -70,6 +70,7 @@ function getOffTankTauntTarget() {
         !entity.cooperative &&
         entity.damage_type === "physical" &&
         allies.includes(entity.target) &&
+        !entity.mtype.startsWith("target") &&
         !MELEE_IGNORE_LIST.includes(entity.mtype) &&
         is_in_range(entity, "taunt") &&
         calculateDamage(entity, character) < OFF_TANK_MAX_MOB_DPS &&
@@ -146,7 +147,7 @@ function aimAt(target) {
     focus.range <= character.range && focus.speed > character.speed;
   rangeRate = needsKiteAdjustment
     ? focus.speed / character.speed
-    : originRangeRate;
+    : ORIGIN_RANGE_RATE;
 
   change_target(focus);
 }
@@ -241,6 +242,7 @@ function getTauntTarget() {
         ) &&
         calculateDamage(entity, character) < 3000 &&
         !entity.cooperative &&
+        !entity.mtype.startsWith("target") &&
         is_in_range(entity, "taunt"),
     )
     .sort((lhs, rhs) => rhs.attack - lhs.attack)[0];
@@ -250,6 +252,7 @@ function getTauntTarget() {
   const shouldTauntTarget =
     target &&
     !isBaitHeld(target) &&
+    !target.mtype?.startsWith("target") &&
     (!target.target ||
       (target.target !== character.name &&
         partyMems.includes(target.target) &&

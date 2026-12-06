@@ -166,14 +166,14 @@ function resolveFarm(name) {
 }
 
 /**
- * Points the party at another farm; an unknown or missing name falls back to `defaultFarm`.
+ * Points the party at another farm; an unknown or missing name falls back to `DEFAULT_FARM`.
  * @param {string} [name]
  * @returns {string} the farm now current
  */
-function setCurrentFarm(name = defaultFarm) {
+function setCurrentFarm(name = DEFAULT_FARM) {
   if (!FARMS[name]) {
-    console.warn(`Unknown farm "${name}", using "${defaultFarm}"`);
-    name = defaultFarm;
+    console.warn(`Unknown farm "${name}", using "${DEFAULT_FARM}"`);
+    name = DEFAULT_FARM;
   }
 
   currentFarm = name;
@@ -182,5 +182,5 @@ function setCurrentFarm(name = defaultFarm) {
 
 /** @returns {Farm} the current farm, else the default one when its spot cannot be found */
 function getFarm() {
-  return resolveFarm(currentFarm) ?? resolveFarm(defaultFarm);
+  return resolveFarm(currentFarm) ?? resolveFarm(DEFAULT_FARM);
 }

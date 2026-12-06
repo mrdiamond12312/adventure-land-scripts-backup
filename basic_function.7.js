@@ -28,8 +28,8 @@ var TANKER =
 const MIDAS_CHARACTER = [MAGE, ROGUE, "CrownPriest"];
 
 // Outsiders we team up with — their tank changes what the party can hold
-const trustedPartners = ["earthPri", "earthWar"];
-const knownTankers = ["CrownPriest", "Hierophant", ...trustedPartners];
+const TRUSTED_PARTNERS = ["earthPri", "earthWar"];
+const KNOWN_TANKERS = ["CrownPriest", "Hierophant", ...TRUSTED_PARTNERS];
 
 /** Cave of Many Dreams — the one switch for the daily run, loader and all */
 var USE_CAVE_STRATEGY = true;
@@ -207,7 +207,7 @@ function getAlliedNames() {
 var basicRangeRate = 0.5; // Is used to reset
 var rangeRate = basicRangeRate; // Variate range rate
 
-const spacial = 16;
+const SPACIAL = 16;
 
 // Monsters selector
 var min_xp = 100;
@@ -375,9 +375,9 @@ const SPECIAL_MOB_IDS = [
 const PRIORITY_MOB_IDS = ["slenderman", "grinch"];
 
 /** The farm the party falls back to; spots and mobs live in FARMS (basic_function_farms.54.js) */
-const defaultFarm = "fireroamer";
+const DEFAULT_FARM = "fireroamer";
 /** Set through setCurrentFarm() */
-let currentFarm = defaultFarm;
+let currentFarm = DEFAULT_FARM;
 
 /** Steer kills and damage by grow-group spawn rules (growth_tracker.34.js) */
 var USE_GROWTH_TARGETING = true;
@@ -607,7 +607,7 @@ function excessSnowballs(index) {
 }
 
 /** Items a fighter never hands away, besides upgraded, locked and desiredElixir */
-const keptItems = [
+const KEPT_ITEMS = [
   "tracker",
   "hpot1",
   "mpot1",
@@ -631,14 +631,14 @@ function sendableQuantity(index) {
     item.level > 0 ||
     item.l ||
     item.name === desiredElixir ||
-    keptItems.includes(item.name)
+    KEPT_ITEMS.includes(item.name)
   )
     return 0;
   if (item.name === "snowball") return excessSnowballs(index);
   return item.q ?? 1;
 }
 
-const bagShare = {
+const BAG_SHARE = {
   atFreeSlots: 2,
   untilFreeSlots: 4,
   partnerReserve: 4,
@@ -648,7 +648,7 @@ const bagShare = {
 
 /** Hands loot to nearby partners when the bag is nearly full: onto their stacks first, which costs them no slot */
 async function shareBagWithPartner() {
-  if (character.esize > bagShare.atFreeSlots) return;
+  if (character.esize > BAG_SHARE.atFreeSlots) return;
 
   const partners = partyMems
     .filter((name) => name !== character.name)
@@ -657,8 +657,8 @@ async function shareBagWithPartner() {
       ({ entity, info }) =>
         entity &&
         info?.esize !== undefined &&
-        Date.now() - info.at < bagShare.staleMs &&
-        distance(character, entity) <= bagShare.reach,
+        Date.now() - info.at < BAG_SHARE.staleMs &&
+        distance(character, entity) <= BAG_SHARE.reach,
     )
     .map(({ entity, info }) => ({
       name: entity.name,
@@ -678,9 +678,9 @@ async function shareBagWithPartner() {
       (p) => (p.stackRoom[item.name] ?? 0) >= quantity,
     );
     if (partner) partner.stackRoom[item.name] -= quantity;
-    else if (free < bagShare.untilFreeSlots) {
+    else if (free < BAG_SHARE.untilFreeSlots) {
       partner = partners
-        .filter((p) => p.free > bagShare.partnerReserve)
+        .filter((p) => p.free > BAG_SHARE.partnerReserve)
         .sort((lhs, rhs) => rhs.free - lhs.free)[0];
       if (!partner) continue;
       partner.free--;
@@ -713,7 +713,7 @@ setInterval(async function () {
   // sending itself the buy_potions cm below
   if (isMerchant()) {
     if (canUseNpcsRemotely() && !isInvFull(2)) {
-      for (const potionId of desiredPotions) {
+      for (const potionId of DESIRED_POTIONS) {
         const owned = getTotalQuantityOf(potionId);
         if (owned >= POTION_REFILL_AT) continue;
         await buy(potionId, POTION_STACK - owned).catch((e) => log(e));
@@ -750,7 +750,7 @@ setInterval(async function () {
     );
   }
 
-  const potionToRestock = desiredPotions.find(
+  const potionToRestock = DESIRED_POTIONS.find(
     (potion) => getTotalQuantityOf(potion) < POTION_REQUEST_AT,
   );
 
@@ -998,7 +998,7 @@ async function useHomeSettingStrategy() {
  * @returns {Promise<object|undefined>} the entity to fight, if any
  */
 async function selectFightTarget() {
-  rangeRate = calculateRangeRate() ?? originRangeRate ?? basicRangeRate;
+  rangeRate = calculateRangeRate() ?? ORIGIN_RANGE_RATE ?? basicRangeRate;
 
   try {
     for (const [rank, strategy] of fighterStrategies.entries()) {

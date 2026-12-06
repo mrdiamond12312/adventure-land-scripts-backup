@@ -15,7 +15,7 @@ character.on("cm", async function ({ name, message }) {
   await runDuty(name, message);
 });
 
-const lootPickup = {
+const LOOT_PICKUP = {
   partyFreeSlots: 8,
   ownFreeSlots: 10,
   staleMs: 10_000,
@@ -24,7 +24,7 @@ const lootPickup = {
 
 /** Fetches the fighters' loot once the ones on our realm are down to partyFreeSlots between them */
 async function collectPartyLoot() {
-  if (character.rip || isInvFull(lootPickup.ownFreeSlots)) return lootPickup.pollMs;
+  if (character.rip || isInvFull(LOOT_PICKUP.ownFreeSlots)) return LOOT_PICKUP.pollMs;
 
   const bags = partyMems
     .map((name) => ({ name, info: getCharacterInfo(name) }))
@@ -33,20 +33,20 @@ async function collectPartyLoot() {
         info?.esize !== undefined &&
         !info.rip &&
         info.server === getCurrentServer() &&
-        Date.now() - info.at < lootPickup.staleMs,
+        Date.now() - info.at < LOOT_PICKUP.staleMs,
     );
   const free = bags.reduce((sum, { info }) => sum + info.esize, 0);
-  if (!bags.length || free > lootPickup.partyFreeSlots) return lootPickup.pollMs;
+  if (!bags.length || free > LOOT_PICKUP.partyFreeSlots) return LOOT_PICKUP.pollMs;
 
   // An instance can't be walked into
   const fullest = bags
     .filter(({ info }) => !info.in || info.in === info.map)
     .sort((lhs, rhs) => lhs.info.esize - rhs.info.esize)[0];
-  if (!fullest) return lootPickup.pollMs;
+  if (!fullest) return LOOT_PICKUP.pollMs;
 
   const { map, x, y } = fullest.info;
   await runDuty(fullest.name, { msg: "inv_full", map, x, y });
-  return lootPickup.pollMs;
+  return LOOT_PICKUP.pollMs;
 }
 
 /**
@@ -133,7 +133,7 @@ async function serveDuty(name, message) {
       break;
 
     case "buy_potions":
-      if (!desiredPotions.includes(message.potion)) break;
+      if (!DESIRED_POTIONS.includes(message.potion)) break;
       console.warn(`Buying some ${message.potion} for ${name}`);
       await deliverPotions(name, message.potion, message);
       send_cm(name, "buy_potions_merchant_near");

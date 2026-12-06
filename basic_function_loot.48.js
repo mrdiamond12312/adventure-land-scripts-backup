@@ -60,7 +60,7 @@ function commitHarakiri() {
 
 // Potions every character keeps stocked; fighters name one of these in their
 // buy_potions cm, the merchant refuses anything else
-const desiredPotions = ["mpot1", "hpot1"];
+const DESIRED_POTIONS = ["mpot1", "hpot1"];
 
 // Merchant's own potions: restock to POTION_STACK once it is nearly out
 const POTION_STACK = 20;

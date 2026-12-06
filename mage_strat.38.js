@@ -603,6 +603,7 @@ function getMonstersToCBurst() {
         !mob.immune &&
         !isHandsOffMob(mob) &&
         is_in_range(mob, "cburst") &&
+        !mob.mtype.startsWith("target") &&
         !MELEE_IGNORE_LIST.includes(mob.mtype) &&
         calculateDamage(mob, partyTanker) < MAX_MOB_DPS &&
         mob.range < character.range - 20 &&

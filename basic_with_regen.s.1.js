@@ -7,7 +7,7 @@
 var attack_mode = true;
 var partyMems = ["MoohThatCow", "CowTheMooh", "MowTheCooh"];
 
-var spacial = 50;
+var SPACIAL = 50;
 
 //  run and hit
 var last_x = character.real_x;

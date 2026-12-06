@@ -189,7 +189,7 @@ trigger it. Two lists, checked *before* the duty is taken:
 tank priest) sits near a full bag all the time, so a per-fighter "bag full" cm brought the
 merchant over about once a minute. Now `collectPartyLoot` (merchant_service.19.js) reads every
 fighter's published `esize` and walks over only when the fighters on its realm have
-`lootPickup.partyFreeSlots` (8) or fewer free slots between them; on arrival it tells every
+`LOOT_PICKUP.partyFreeSlots` (8) or fewer free slots between them; on arrival it tells every
 fighter in reach, so one visit empties them all. Before that, a fighter at 2 free slots hands
 loot to a nearby partner (`shareBagWithPartner`, basic_function.7.js): onto a stack the partner
 already has first (published as `stackRoom`), which costs the partner no slot, then into free
@@ -731,7 +731,7 @@ up during the walk, not at the aim point.
 ### Both ent caps are a question, not a constant (`getMaxEntAtSpawn`/`getMaxConcurrentEnt`)
 
 `MAX_ENT` (3) and `MAX_CONCURRENT_ENT` (2) are what the party can hold *with an outsider tank* —
-one of `trustedPartners` sharing the field. On our own, the same numbers are what gets the party
+one of `TRUSTED_PARTNERS` sharing the field. On our own, the same numbers are what gets the party
 killed, so both collapse to `SOLO_MAX_ENT` (1): one ent at spawn, one ent per run.
 
 The signal is **a partner standing with the field observer**, not a name in the party list. Being
@@ -746,7 +746,7 @@ Both are asked per tick rather than resolved once per run, so a partner logging 
 the train from being topped up. It cannot *shrink* a train already aggroed — there is no way to
 drop an ent but scare, which the walk is already doing for damage.
 
-`trustedPartners` moved to the config block in basic_function.7.js when the fighters started
+`TRUSTED_PARTNERS` moved to the config block in basic_function.7.js when the fighters started
 needing it for the report. It must live in exactly one file: slot 7 and slot 24 are evaluated into
 the same global scope on the merchant, so a second `const` of that name is a redeclaration error
 that takes the whole merchant down.
@@ -1830,7 +1830,7 @@ call sites:
 !partyMems.includes(name))`, so our **own merchant** read as an outsider. The merchant stands at
 the farm spot with dragged ents attached to it more or less permanently, which made
 `mobsTargetingExternalParty` true on nearly every tick; the only escape clause is being more than
-300px from the farm spot, which the tanker never is. Joining `trustedPartners`' party sharpened it
+300px from the farm spot, which the tanker never is. Joining `TRUSTED_PARTNERS`' party sharpened it
 — their mobs are on our field by design — but the merchant alone was already enough to hold
 agitate off for good. The same `partyMems` test inside the cooperative clause had the same hole.
 
@@ -2206,7 +2206,7 @@ rather than fought through.
 
 `fighterStrategies` is walked in priority order — `useEventStrategy` (daily_event_fighter_strat.26.js),
 `useCryptStrategy` (crypt_fighter_strat.16.js), `useFarmingStrategy` (farming_fighter_strat.27.js) —
-and the first one to return `true` owns the tick, exactly like `merchantStrategies`. Events outrank
+and the first one to return `true` owns the tick, exactly like `MERCHANT_STRATEGIES`. Events outrank
 the crypt: a crypt key keeps until tomorrow, a live boss does not.
 
 **The cave sits on both sides of events (2026-10-11).** `useCaveRunStrategy` ranks first. It owns
@@ -2318,7 +2318,7 @@ something else is already holding it). The previous "are there crabx around" heu
 this replaced: it could leave the party chipping 1s off a cracked boss because adds happened to
 be nearby, or ignore a cracked boss when they weren't.
 
-The merchant reads the same flag from the other end (`bossConfigs.crabxx.shouldAttack`,
+The merchant reads the same flag from the other end (`BOSS_CONFIGS.crabxx.shouldAttack`,
 merchant_frenzinesss.100.js) — it parks with the stand open while `"1hp"` is set rather than
 spending shots for 1 damage each.
 
@@ -2354,8 +2354,8 @@ The rest of the branch looks tunable, but is deliberate (confirmed 2026-09-29):
   dragging it ~2000px into town). Two predicates, deliberately separate:
   - `isCrabxxOffCenter`: over `CRABXX_OFF_CENTER_DISTANCE` (100) from the center and not on us.
     Drives *movement* — the out leg and the kite anchor.
-  - `isCrabxxStolen`: off center, **and** not on one of `knownTankers` (`CrownPriest` +
-    `trustedPartners`, basic_function.7.js config — trusted to tank it wherever they take it),
+  - `isCrabxxStolen`: off center, **and** not on one of `KNOWN_TANKERS` (`CrownPriest` +
+    `TRUSTED_PARTNERS`, basic_function.7.js config — trusted to tank it wherever they take it),
     **and** our coop id matches. Drives *taking it back* — agitate and, through it, the home leg.
 
   Gating movement on "stolen" left the warrior idle at the empty center (2026-10-10): he only
@@ -2429,7 +2429,7 @@ adds 1 to `points`, however hard it lands.
 The corner drag (`BOSS_DRAG_ROUTES.franky`, `dragToSpot`) only works while franky is on the
 priest; if a stranger got there first it stays wherever they hold it, and the priest used to sit
 in the empty corner. Priests have no taunt, so the take-back is `absorb` on the holder
-(`getBossThief`: not ours, not `knownTankers` — same exemption as crabxx).
+(`getBossThief`: not ours, not `KNOWN_TANKERS` — same exemption as crabxx).
 
 Absorb is only usable on a *friendly* target (`is_same(player, target, 1)`). On anyone else it
 costs 6× mp, needs level 75, and fails 95% of the time with the cooldown spent — never worth it.
@@ -2578,7 +2578,7 @@ and five 0.022% Merrit exclusives (`duskweavehood`, `caravanbrigandine`, `mirror
 
 `server.status.anniversary` features one player per 30-minute round and hands everyone else a
 five-minute `anniversary_visit` condition. Spending it is `use_skill("ikissyou", state.id)` within
-`G.skills.ikissyou.range` (80) of them — no attack, no monster, so it can't be a `bossConfigs` entry
+`G.skills.ikissyou.range` (80) of them — no attack, no monster, so it can't be a `BOSS_CONFIGS` entry
 or a target. Both hooks therefore commit *no target* — the fighter one owns the tick with
 `return true` so nothing walks back to the farming spot behind it — and both are placed **last**:
 any live boss outranks it, including one the merchant already committed to
@@ -3889,12 +3889,12 @@ it is worth chasing at home, not abroad.
 
 Tanking earns contribution: every hit the boss lands adds `attack * B.dps_tank_mult` to the
 target's `monster.points` (server.js `add_coop_points`). On mrpumpkin and mrgreen, Lone Wolf players were riding our tank. A "leech" is an outsider
-(`isBossOutsider`: not on our account, not in our party, not in `knownTankers` or partied with
+(`isBossOutsider`: not on our account, not in our party, not in `KNOWN_TANKERS` or partied with
 one) who has `s.encouragement_lonewolf`. Every player's `s` reaches every client
 (`player_to_client`), and the server sets that condition while the Lone Wolf buff is active. An
 earlier version used "no priest in their party" instead, which also caught ordinary priestless
 parties, and still caught our own characters while it only excluded the current roster. Baiting only runs while one is within 600 of the
-boss and no trusted priest (`knownTankers`) is in view.
+boss and no trusted priest (`KNOWN_TANKERS`) is in view.
 
 What the server allows:
 
@@ -3970,7 +3970,7 @@ range beats its range). Before, any mob over 600 dps left characters standing un
 
 The Franky corner drag is now one table entry, and every entry gets the Franky treatment. While a
 live route boss or one of its adds is targeted, `assignRoles` makes the priest the tanker. Only a
-party with a priest drags, and only while no known tanker (`knownTankers`) is in sight, since one
+party with a priest drags, and only while no known tanker (`KNOWN_TANKERS`) is in sight, since one
 would just absorb or taunt it back; otherwise the tanker fights the boss where it stands. The tanker walks to the spot with
 `smartmoveDebug` on (so it keeps fighting and whatever is on it follows), unconditionally, then
 kites around the spot. A stranger holding the boss is taken back the same way for all of them
@@ -4017,7 +4017,7 @@ gap and, if the boss turned to someone else, the tanker's hits take it back. Wal
 at once used to leave a slower or distracted boss behind.
 
 franky is `takeBackFromParty`: `getBossThief` also counts one of our `partyMems` (not the tanker
-itself, not `knownTankers`) holding it, so the priest walks to them and absorbs it back like a
+itself, not `KNOWN_TANKERS`) holding it, so the priest walks to them and absorbs it back like a
 stranger's. Our own party is always `isCoopFriendly` (shared party), so absorb costs its normal mp.
 Without it, a member holding franky was only covered by the generic absorb of a member with aggro,
 which waits for 600 spare mp, while the forced drag walked the priest off to the corner.
@@ -4721,7 +4721,7 @@ party (e.g. Earth) are still taken by agitate, so they still block it: we let hi
   riding. Under the old 15% hp floor that one was likely skipped, so the loop fell through to the
   home window (Mr. Green's respawn) instead.
 - **The merchant fights the Horseman only at home** (2026-10-26, the user's call). His `horseman`
-  `shouldJoin` in `merchantStrategies` (slot 100) checks `isAtHomeServer()`. He still hops with the
+  `shouldJoin` in `MERCHANT_STRATEGIES` (slot 100) checks `isAtHomeServer()`. He still hops with the
   party. Abroad, hop sickness leaves his share, and so his drops, negligible. Meanwhile a same-owner
   merchant within 600px of a fighter (same map only) costs every cooperative kill tracker score
   (`calculate_monster_score`: −0.2/2, another −0.1/2 when he is in the party). That touches only
@@ -4850,7 +4850,7 @@ its best farmable spawn: spider/main, wolfie/winterland, plantoid/desertland, gh
   warrior. Monsters attack by hitbox gap and a spider's range is 32, so it stood and hit him and never
   followed. The lead now keeps the gap at the mob's range + 10, capped at his own reach so he keeps
   swinging. A mob out-ranging that cap (ent, 64) still won't follow.
-- **Merchant** (merchant_witch.36.js): `attendWitchGathering` comes first in `merchantStrategies`.
+- **Merchant** (merchant_witch.36.js): `attendWitchGathering` comes first in `MERCHANT_STRATEGIES`.
   It takes the `WITCH` duty (over an event duty) and stays within 200 of a fighter. The fighters'
   10s handoff in basic_function.7.js then sends him every ingredient, since none is on its keep
   list. The merchant never sells them: they are not `SALE_ABLE`, and purges only touch gear.
@@ -5582,8 +5582,8 @@ In the native mover it is the branch the magiport check didn't take. Server fact
 ## Farm library (`FARMS`, basic_function_farms.54.js, 2026-11-03)
 
 - **One library, two keys.** Each farm spot is a named `FARMS` entry: a `SpotAnchor` plus its
-  `mobs`. `defaultFarm` is config, and `currentFarm` is what `getFarm()` reads. `setCurrentFarm()`
-  changes `currentFarm`, and an unknown name or no name falls back to `defaultFarm`. The old
+  `mobs`. `DEFAULT_FARM` is config, and `currentFarm` is what `getFarm()` reads. `setCurrentFarm()`
+  changes `currentFarm`, and an unknown name or no name falls back to `DEFAULT_FARM`. The old
   `map`/`mapX`/`mapY`/`mobsToFarm` globals are gone. The bare global `map` was especially risky,
   since any local `map` silently shadowed it.
 - **Anchors are shared with the Witch's Cipher.** `getAnchorSpot` resolves `at`, else the middle
@@ -5592,7 +5592,7 @@ In the native mover it is the branch the magiport check didn't take. Server fact
   on the odino spawn.
 - **Cached per name.** A resolved spot is cached in `farmSpotCache` and never recomputed, since
   `getFarm()` runs on most ticks. If a farm's spot cannot be resolved, `getFarm()` serves
-  `defaultFarm` instead.
+  `DEFAULT_FARM` instead.
 - **Tank settings ride with the farm.** `tanker` and `warriorHeld` used to be global config
   (`farmTanker`, `warriorHeldMobs`), so switching farms kept the old farm's pin, and the ent hold
   applied on mforest, where no ent spawns. They are now per entry, and `getFarm()` returns
@@ -5652,7 +5652,7 @@ Compared against `12da697^`, the commit before "add all halloween events" (2026-
 - **Presets for the old home move to the new one.** USIV was home, so its entries were the home
   tuning. dragold and pinkgoo had an identical USI entry, so their USIV entry was dropped.
   mrpumpkin, wabbit and snowman had none, so their USIV entry became USI.
-- **Left alone:** `knownTankers` (`trustedPartners` was dropped on purpose by bb80efa so our
+- **Left alone:** `KNOWN_TANKERS` (`TRUSTED_PARTNERS` was dropped on purpose by bb80efa so our
   priest leads Earth), the horseman and witch presets, and the merchant's home-only Horseman.
   The farm, `partyMems`, `desiredElixir`, `USE_CAVE_STRATEGY` and the other `HOP_BOSSES` entries
   were already the same as before Halloween.

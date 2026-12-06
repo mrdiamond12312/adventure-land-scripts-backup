@@ -8,19 +8,12 @@ const DISMANTLE_LIST = [
 ];
 
 const GATHER = {
-  /**
-   * Bag slots a trip needs free before it sets off. It has to clear the ceiling
-   * freeBagSlotForWork sells up to, or a trip takes the slot the purge just
-   * opened for a scroll, plus the 4 the rod/pickaxe craft branches below ask for.
-   */
+  /** Above freeBagSlotForWork's ceiling, plus the rod/pickaxe craft's 4 */
   freeSlots: RETRIEVE_SCROLL_SLOTS + 4,
-  /** Longest a gather may hold off duties before it reaches its channel */
   walkHoldMs: 180_000,
-  /** Mp other skills leave untouched so a gather can still cast */
   mpReserve: 2 * Math.max(G.skills.fishing.mp, G.skills.mining.mp),
 };
 
-/** Until when the running gather holds off duties, 0 while none does */
 let gatherHeldUntil = 0;
 
 async function equipBroom() {
@@ -58,7 +51,6 @@ function isGathering() {
   return Date.now() < gatherHeldUntil && shouldGoChilling();
 }
 
-/** @returns {boolean} whether a missed cast is waiting on its recast */
 function isRecastDue() {
   return !character.c.fishing && !character.c.mining && isGathering();
 }
@@ -101,7 +93,6 @@ async function walkAndGather(skill, location, toolId) {
       );
       // equipBatch can bail without equipping; the next tick retries
       if (character.slots.mainhand?.name !== toolId) return;
-      // A miss has no cooldown: hold past the channel for the next tick's recast
       gatherHeldUntil = Date.now() + G.skills[skill].duration_max + character.ping;
       await use_skill(skill);
     }
@@ -149,7 +140,7 @@ async function goFishing() {
   )
     return;
 
-  return walkAndGather("fishing", fishingLocation, rodItemId);
+  return walkAndGather("fishing", MERCHANT_SPOTS.fishing, rodItemId);
 }
 
 async function goMining() {
@@ -191,7 +182,7 @@ async function goMining() {
   )
     return;
 
-  return walkAndGather("mining", miningLocation, pickaxeItemId);
+  return walkAndGather("mining", MERCHANT_SPOTS.mining, pickaxeItemId);
 }
 
 async function dismantleSomething() {

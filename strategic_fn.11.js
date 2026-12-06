@@ -2822,7 +2822,7 @@ function isBossOutsider(player) {
   if (isOwnedCharacter(player.name) || getAlliedNames().has(player.name))
     return false;
 
-  return !knownTankers.some(
+  return !KNOWN_TANKERS.some(
     (name) =>
       name === player.name ||
       (!!player.party && get_player(name)?.party === player.party),
@@ -2848,7 +2848,7 @@ function getBaitedBoss() {
   const boss = getNearestBaitBoss();
   if (!boss) return undefined;
 
-  if (knownTankers.some((name) => get_player(name)?.ctype === "priest"))
+  if (KNOWN_TANKERS.some((name) => get_player(name)?.ctype === "priest"))
     return undefined;
 
   const isLeeched = Object.values(parent.entities).some(

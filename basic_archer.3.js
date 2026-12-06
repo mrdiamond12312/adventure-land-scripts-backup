@@ -11,7 +11,7 @@ if (parent.caracAL) {
 }
 
 // Kiting
-var originRangeRate = 0.7;
+var ORIGIN_RANGE_RATE = 0.7;
 var rangeRate = 0.7;
 const loopInterval = ((1 / character.frequency) * 1000) / 4;
 

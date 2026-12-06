@@ -11,8 +11,8 @@ if (parent.caracAL) {
 }
 
 // Kiting
-var originRangeRate = 0.4;
-rangeRate = originRangeRate;
+var ORIGIN_RANGE_RATE = 0.4;
+rangeRate = ORIGIN_RANGE_RATE;
 
 // How far past attack range target selection is allowed to search
 const TARGET_SEARCH_RANGE_MULTIPLIER = 1.5;

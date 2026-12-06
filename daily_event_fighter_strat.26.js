@@ -373,7 +373,7 @@ function isCrabxxOffCenter(crabxx) {
  */
 const isCrabxxStolen = (crabxx) =>
   isCrabxxOffCenter(crabxx) &&
-  !knownTankers.includes(crabxx.target) &&
+  !KNOWN_TANKERS.includes(crabxx.target) &&
   character.s.coop?.id === crabxx.id;
 
 /**
@@ -728,7 +728,7 @@ function getBossThief(boss, route) {
   if (
     !holderName ||
     holderName === character.name ||
-    knownTankers.includes(holderName)
+    KNOWN_TANKERS.includes(holderName)
   )
     return;
 

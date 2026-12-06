@@ -15,7 +15,7 @@ async function lureMechaGnome() {
     !isMyMageOnline() ||
     (!(
       parent.party_list &&
-      trustedPartners.some((name) => parent.party_list.includes(name))
+      TRUSTED_PARTNERS.some((name) => parent.party_list.includes(name))
     ) &&
       !isMyPriestOnline())
   ) {
@@ -67,14 +67,14 @@ async function lureMechaGnome() {
 
     await waitUntil(
       () =>
-        trustedPartners.some((name) => get_player(name)) ||
+        TRUSTED_PARTNERS.some((name) => get_player(name)) ||
         !!get_player(HEALER),
       3_000,
     );
 
     await waitUntil(() => {
       const partnerNearby =
-        trustedPartners.some((name) => get_player(name)) || get_player(HEALER);
+        TRUSTED_PARTNERS.some((name) => get_player(name)) || get_player(HEALER);
 
       if (!partnerNearby) return true;
 

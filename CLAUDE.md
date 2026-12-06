@@ -80,7 +80,7 @@ basic_function.7.js          [SHARED — the core library]
     basic_function_kiting.47.js  getTarget, boss drag routes, kite/orbit movement (hitAndRun)
     basic_function_loot.48.js    respawn and harakiri, potion stock, chests and midas looting
     basic_function_farms.54.js   the FARMS library, setCurrentFarm/getFarm (currentFarm falls back
-                                 to defaultFarm), and getAnchorSpot — `at` / middle of `between`
+                                 to DEFAULT_FARM), and getAnchorSpot — `at` / middle of `between`
                                  spawns / first `mtype` spawn, shared with the Witch gather spots
     basic_function_events.53.js  live events, rogue/ent-field deploys, boss HP ranking, crabxx,
                                  anniversary, Witch's Cipher, trick-or-treat (shared by fighters
@@ -190,7 +190,7 @@ Merchant entry script:
     merchant_witch.36.js     Witch's Cipher: publishes ingredient stock, stays with the gathering
                               party, brews (earlier rounds only strike a narrowing board; the
                               day's last round also spends what is left) (loaded before slot 100,
-                              whose merchantStrategies names it)
+                              whose MERCHANT_STRATEGIES names it)
 
   The merchant modules do not load each other: basic_merchant.5.js pulls them all in, and every
   cross-module reference is inside a function body, so it resolves at call time. Nothing in the repo
@@ -209,10 +209,10 @@ Standalone / auxiliary (not wired into the load graph above, used directly or ad
 
 - **Config lives at the top of `basic_function.7.js`.** Party roster (`partyMems`), per-character role
   constants (`MAGE`, `WARRIOR`, `PRIEST`, `RANGER`, `TANKER`, `HEALER`), the `CODE_SLOTS` map (character name
-  → CODE slot), the farm (`defaultFarm`), and `desiredElixir` are all hand-edited here before
+  → CODE slot), the farm (`DEFAULT_FARM`), and `desiredElixir` are all hand-edited here before
   (re)deploying scripts to a party. Farm spots and their mobs live in the `FARMS` library
   (`basic_function_farms.54.js`): add an entry there rather than commenting blocks in and out, and switch
-  farms with `defaultFarm` (config) or `setCurrentFarm(name)` (runtime; no name falls back to the default).
+  farms with `DEFAULT_FARM` (config) or `setCurrentFarm(name)` (runtime; no name falls back to the default).
   Everything reads the farm through `getFarm()` → `{ name, map, x, y, mobs, tanker, warriorHeld }`; a
   farm's pinned tanker and warrior-held mobs are entry fields, not globals.
 - **Cross-character coordination happens over code-messages (`cm`)**, via `send_cm(targetName, { msg, ...})`

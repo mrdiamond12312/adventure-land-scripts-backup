@@ -85,7 +85,7 @@ function publishEntFieldReport() {
       distance(entity, farmSpot) < ENT_FIELD_AGGRO_RANGE,
   ).length;
 
-  const trustedPartnerNearby = trustedPartners.some((name) => {
+  const trustedPartnerNearby = TRUSTED_PARTNERS.some((name) => {
     const partner = get_player(name);
     return (
       partner &&

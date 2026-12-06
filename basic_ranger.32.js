@@ -10,8 +10,8 @@ if (parent.caracAL) {
 }
 
 // Kiting
-var originRangeRate = 0.6;
-rangeRate = originRangeRate;
+var ORIGIN_RANGE_RATE = 0.6;
+rangeRate = ORIGIN_RANGE_RATE;
 
 // Utils
 const isCooperative = (monster) => monster.cooperative;

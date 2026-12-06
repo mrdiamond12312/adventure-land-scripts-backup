@@ -19,22 +19,22 @@ const LUCKY_SLOT_EXPORT_EVERY = 100;
 const ROLL_LEAK_MIN_MS = 500;
 
 /** At `rate`, the lucky slot's roll becomes max(rand/1e4, roll*scale - shift) */
-const luckyBend = { rate: 0.6, scale: 0.975, shift: 0.012 };
+const LUCKY_BEND = { rate: 0.6, scale: 0.975, shift: 0.012 };
 
 const LUCKY_SLOT_HIGH_BIN = Math.round(
-  (luckyBend.scale - luckyBend.shift) * 1e4,
+  (LUCKY_BEND.scale - LUCKY_BEND.shift) * 1e4,
 );
 
 /** Log likelihood ratio, lucky over normal, per 1e-4 roll bin */
-const luckyLogLr = {
+const LUCKY_LOG_LR = {
   zero: Math.log(
     1 -
-      luckyBend.rate +
-      luckyBend.rate *
-        ((luckyBend.shift / luckyBend.scale) * 1e4 + 1 / luckyBend.scale),
+      LUCKY_BEND.rate +
+      LUCKY_BEND.rate *
+        ((LUCKY_BEND.shift / LUCKY_BEND.scale) * 1e4 + 1 / LUCKY_BEND.scale),
   ),
-  mid: Math.log(1 - luckyBend.rate + luckyBend.rate / luckyBend.scale),
-  high: Math.log(1 - luckyBend.rate),
+  mid: Math.log(1 - LUCKY_BEND.rate + LUCKY_BEND.rate / LUCKY_BEND.scale),
+  high: Math.log(1 - LUCKY_BEND.rate),
 };
 
 /** @type {{found: number|null, slots: {attempts: number, zeros: number, highs: number}[]}} */
@@ -129,9 +129,9 @@ function recordLuckySlotRoll(slot, bin) {
 function getLuckySlotPosterior() {
   const logLr = luckySlotTally.slots.map(
     ({ attempts, zeros, highs }) =>
-      zeros * luckyLogLr.zero +
-      highs * luckyLogLr.high +
-      (attempts - zeros - highs) * luckyLogLr.mid,
+      zeros * LUCKY_LOG_LR.zero +
+      highs * LUCKY_LOG_LR.high +
+      (attempts - zeros - highs) * LUCKY_LOG_LR.mid,
   );
   const peak = Math.max(...logLr);
   const weights = logLr.map((value) => Math.exp(value - peak));
@@ -207,8 +207,8 @@ function getLuckySlotExport() {
     exportedAt: new Date().toISOString(),
     found: luckySlotTally.found,
     model: {
-      luckyBend,
-      luckyLogLr,
+      LUCKY_BEND,
+      LUCKY_LOG_LR,
       highBin: LUCKY_SLOT_HIGH_BIN,
       maxAttempts: LUCKY_SLOT_MAX_ATTEMPTS,
       confidence: LUCKY_SLOT_CONFIDENCE,

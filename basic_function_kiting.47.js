@@ -140,7 +140,7 @@ function getTarget() {
       character.cc < 125
     ) {
       const dist = distance(character, leader);
-      if (dist > spacial) {
+      if (dist > SPACIAL) {
         const midX = character.x + (leader.x - character.x) / 2;
         const midY = character.y + (leader.y - character.y) / 2;
         if (can_move_to(midX, midY)) move(midX, midY);
@@ -320,7 +320,7 @@ function getBossDragRoute(target) {
 
 /** @returns {boolean} whether a living known tanker is in sight */
 function isKnownTankerAround() {
-  return knownTankers.some((name) => {
+  return KNOWN_TANKERS.some((name) => {
     const player = get_player(name);
     return !!player && !player.rip;
   });

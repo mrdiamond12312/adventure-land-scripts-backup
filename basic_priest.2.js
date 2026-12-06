@@ -10,8 +10,8 @@ if (parent.caracAL) {
 }
 
 // Kiting & Global Config
-var originRangeRate = 0.5;
-var rangeRate = originRangeRate;
+var ORIGIN_RANGE_RATE = 0.5;
+var rangeRate = ORIGIN_RANGE_RATE;
 
 // How far past attack range target selection is allowed to search
 const TARGET_SEARCH_RANGE_MULTIPLIER = 1.5;
@@ -273,7 +273,7 @@ function getCurseTarget() {
 }
 
 /** Mobs worth an absorb gamble while a stranger holds them; only 5% of casts on a stranger land */
-const ABSORB_GAMBLE_MOBS = ["mimic"];
+const ABSORB_GAMBLE_MOBS = ["mimic", "grinch"];
 
 /** Absorb on a stranger costs this many times its mp and needs this level (server.js absorb) */
 const ABSORB_STRANGER_MP_MULT = 6;
@@ -292,6 +292,7 @@ function getAbsorbGambleTarget() {
     if (mob.type !== "monster" || mob.dead) continue;
     if (!ABSORB_GAMBLE_MOBS.includes(mob.mtype)) continue;
     if (!mob.target || allies.has(mob.target)) continue;
+    if (KNOWN_TANKERS.includes(mob.target)) continue;
 
     const holder = get_player(mob.target);
     if (holder && is_in_range(holder, "absorb")) return holder;

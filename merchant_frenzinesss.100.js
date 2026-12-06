@@ -80,7 +80,7 @@ function isSafeToHit(target) {
  * the harmless ones only check their own quirk.
  * @type {Object<string, {shouldJoin: () => boolean, shouldAttack: (target?: Object) => boolean, strategy: () => Promise<Object|undefined>}>}
  */
-const bossConfigs = {
+const BOSS_CONFIGS = {
   crabxx: {
     shouldJoin: () => isEventTanked("crabxx") && !!server.status.crabxx?.live,
     shouldAttack: isSafeToHit,
@@ -248,9 +248,9 @@ function isEventStillLive(eventName) {
  * @returns {string|undefined}
  */
 function getEventToJoin() {
-  const joinable = Object.keys(bossConfigs).filter((eventName) => {
+  const joinable = Object.keys(BOSS_CONFIGS).filter((eventName) => {
     try {
-      return bossConfigs[eventName].shouldJoin();
+      return BOSS_CONFIGS[eventName].shouldJoin();
     } catch (e) {
       console.warn(`shouldJoin(${eventName}) failed:`, e);
       return false;
@@ -471,7 +471,7 @@ async function fightCurrentEvent(promisesToAwait) {
   if (!acquireEventDuty()) return false;
 
   currentEventName = eventName;
-  const config = bossConfigs[eventName];
+  const config = BOSS_CONFIGS[eventName];
   const target = await config.strategy();
 
   // A cm delivery may have taken the duty while we travelled
@@ -551,7 +551,7 @@ async function knockTrickOrTreatDoors() {
   }
 }
 
-const merchantStrategies = [
+const MERCHANT_STRATEGIES = [
   attendWitchGathering,
   brewWitchCipher,
   fightCurrentEvent,
@@ -571,7 +571,7 @@ async function merchantAttackLoop() {
       return;
     }
 
-    for (const strategy of merchantStrategies) {
+    for (const strategy of MERCHANT_STRATEGIES) {
       if (await strategy(promisesToAwait)) break;
     }
 

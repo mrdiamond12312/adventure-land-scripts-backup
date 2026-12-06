@@ -43,9 +43,7 @@ const DUTY = {
 /** The merchant's one duty lock, `{ owner, since }`, null while free */
 var duty = null;
 
-// Set when an exchange fails with inventory_full; makes the emergency banking
-// below run even if isInvFull() reads false. Read by merchant_exchange.23.js
-// and merchant_frenzinesss.100.js, so it is declared here for all of them.
+/** Set by an inventory_full exchange; forces the emergency store */
 var invJammed = false;
 
 /** How long the tick's emergency store waits after a pass that freed nothing */
@@ -54,9 +52,11 @@ const JAM_STORE_COOLDOWN = 60_000;
 /** When the last emergency store pass came back empty-handed */
 var jamStoreAt = 0;
 
-const fishingLocation = { map: "main", x: -1367, y: -82 };
-const miningLocation = { map: "tunnel", x: -279, y: -148 };
-const craftLocation = { map: "main", x: -2, y: 295 };
+const MERCHANT_SPOTS = {
+  fishing: { map: "main", x: -1367, y: -82 },
+  mining: { map: "tunnel", x: -279, y: -148 },
+  craft: { map: "main", x: -2, y: 295 },
+};
 
 // Merrit parcel config
 /** Extra px kept beyond Merrit's clearances */
@@ -423,12 +423,38 @@ async function merchantUpgrade() {
 }
 
 async function merchantDisposal() {
-  // Upgrades and compounds need a slot for their scroll, so a jammed bag sells one copy first
   await freeBagSlotForWork();
   await exchangeSomething();
   await dismantleSomething();
   if (!isInventorySorting() && !isInBank()) await sellMarkedItems();
 }
+
+/** keepFree: craft as many as leave that many bag slots */
+const CRAFT_TABLE = [
+  { item: "xbox", atHome: true },
+  { item: "orba", atHome: true },
+  // { item: "armorring", atHome: true },
+  // { item: "resistancering", atHome: true },
+  // { item: "froststaff" },
+  { item: "carrotsword" },
+  { item: "wingedboots", keepFree: 8 },
+  { item: "pouchbow", keepFree: 8 },
+  { item: "elixirdex1" },
+  { item: "elixirdex2" },
+  { item: "elixirint1" },
+  { item: "elixirint2" },
+  { item: "elixirstr1" },
+  { item: "elixirstr2" },
+  { item: "elixirvit1" },
+  { item: "elixirvit2" },
+  { item: "cloverstud" },
+  { item: "scribeorb" },
+  { item: "glacierseal" },
+  // { item: "firestaff", keepFree: 6 },
+  { item: "firestars", keepFree: 6 },
+  { item: "basketofeggs", atHome: true },
+  { item: "lanternshield" },
+];
 
 /** The bag and bank a craft pass last saw, and when it ran */
 const craftWatch = { signature: "", ranAt: 0 };
@@ -445,34 +471,10 @@ async function merchantCraft() {
   craftWatch.signature = signature;
   craftWatch.ranAt = Date.now();
 
-  const table = [
-    ["xbox", 1, homeLocation],
-    ["orba", 1, homeLocation],
-    // ["armorring", 1, homeLocation],
-    // ["resistancering", 1, homeLocation],
-    // ["froststaff", 1, craftLocation],
-    ["carrotsword", 1, craftLocation],
-    ["wingedboots", character.esize - 8, craftLocation],
-    ["pouchbow", character.esize - 8, craftLocation],
-    ["elixirdex1", 1, craftLocation],
-    ["elixirdex2", 1, craftLocation],
-    ["elixirint1", 1, craftLocation],
-    ["elixirint2", 1, craftLocation],
-    ["elixirstr1", 1, craftLocation],
-    ["elixirstr2", 1, craftLocation],
-    ["elixirvit1", 1, craftLocation],
-    ["elixirvit2", 1, craftLocation],
-    ["cloverstud", 1, craftLocation],
-    ["scribeorb", 1, craftLocation],
-    ["glacierseal", 1, craftLocation],
-    // ["firestaff", character.esize - 6, craftLocation],
-    ["firestars", character.esize - 6, craftLocation],
-    ["basketofeggs", 1, homeLocation],
-    ["lanternshield", 1, craftLocation],
-  ];
-  for (const [item, quantity, place] of table) {
+  for (const { item, keepFree, atHome } of CRAFT_TABLE) {
+    const quantity = keepFree === undefined ? 1 : character.esize - keepFree;
     try {
-      await craft(item, quantity, place);
+      await craft(item, quantity, atHome ? homeLocation : MERCHANT_SPOTS.craft);
     } catch (e) {
       console.warn(`craft ${item}:`, e);
     }
@@ -502,9 +504,7 @@ async function merchantRoute() {
   // Room of its own clears the jam, so a tight bank cannot strand exchanging
   if (invJammed && !isInvFull(6)) invJammed = false;
 
-  // A tight bank makes the store a no-op, so don't hold the duty off an event
-  // for it, and back off a whole minute after a pass that freed nothing rather
-  // than forcing the trip again on the next tick
+  // A tight bank makes the store a no-op; a pass that freed nothing backs off a minute
   if (
     (isInvFull() || invJammed) &&
     !isBankTight &&
@@ -517,7 +517,6 @@ async function merchantRoute() {
       else invJammed = false;
     });
 
-  // A miss has no cooldown, so the next pass recasts at once
   if (canGather && isMerchantIdle() && isRecastDue()) return 0;
 }
 
@@ -673,8 +672,7 @@ function getMluckTarget() {
 }
 
 function startSkillLoops() {
-  // runLoop always calls canUse right before cast, so canUse stashes what
-  // it approved and cast reuses it instead of recomputing the scan.
+  // canUse stashes the target cast uses
   let pendingMluckTarget = null;
 
   runLoop({
@@ -698,10 +696,8 @@ function on_party_invite(name) {
 } // called by the inviter's name
 
 /**
- * Handler to buy from Ponty.
+ * What to buy from Ponty; an omitted filter is skipped, property matches the item's `p`.
  * @type {{name: string, maxLevel?: number, minLevel?: number, property?: string}[]}
- * maxLevel/minLevel/property are optional filters — when omitted that check is skipped.
- * `property` matches the secondhands item's `p` field (e.g. "shiny", "glitched").
  */
 const ITEM_NEEDED = [
   { name: "strring" },
