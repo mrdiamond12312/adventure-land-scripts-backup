@@ -50,13 +50,14 @@ async function mageBlink(
   if (
     character.mp > G.skills["blink"].mp &&
     !is_on_cooldown("blink") &&
+    !isLooting &&
     character.map === map &&
     coordinates.length === 2 &&
     distance(character, { x: coordinates[0], y: coordinates[1] }) >
       minDistanceToBlink
   ) {
     log("Blink to " + coordinates);
-    return await use_skill("blink", coordinates);
+    return await castBlink(coordinates);
   }
 
   if (useCoordinates) {

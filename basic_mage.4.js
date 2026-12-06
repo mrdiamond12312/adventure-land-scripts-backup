@@ -139,13 +139,11 @@ function startSkillLoops() {
     nextDelayMs: mageLoopInterval,
   });
 
-  // Gear, trips included, on a fixed cadence decoupled from the attack loop.
-  // Keeps the native mover's broom on for the trip.
+  // Gear, trips included, on a fixed cadence decoupled from the attack loop
   runLoop({
     skill: "gear",
     floorMs: 100,
     whileMoving: true,
-    canUse: () => !(isOnTrip() && getServerSlot("mainhand")?.name === "broom"),
     cast: () => equipClassGear(get_target()),
   });
 

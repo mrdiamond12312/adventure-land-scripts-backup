@@ -172,7 +172,8 @@ function isMonsterTargetingUs() {
 /** @returns {boolean} whether to wear MIDAS_GEAR */
 function wantsMidasGear() {
   if (!MIDAS_CHARACTER.includes(character.name) || character.cave) return false;
-  return isMidasLootDue(midasChestsInReach());
+  const chests = midasChestsInReach();
+  return isOnTrip() ? chests.length > 0 : isMidasLootDue(chests);
 }
 
 /**

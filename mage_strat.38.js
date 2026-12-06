@@ -548,8 +548,22 @@ async function castMagiport(name) {
   return use_skill("magiport", name);
 }
 
+/**
+ * Puts MAGE_TRAVEL_GEAR on, penalty_cd or not, then blinks; for trips only,
+ * never while looting.
+ * @param {number[]} coordinates - [x, y]
+ */
+async function castBlink(coordinates) {
+  await equipBatch(
+    { ...MAGE_TRAVEL_GEAR },
+    { preventPenaltizeNextAttack: false },
+  );
+  return use_skill("blink", coordinates);
+}
+
 function calculateMageItems() {
-  const currentTarget = get_target();
+  const onTrip = isOnTrip();
+  const currentTarget = onTrip ? getEnRouteTarget() : get_target();
   const incomingMp =
     ms_to_next_skill("use_mp") < ms_to_next_skill("attack") ? 500 : 0;
   const blasterAllowed =
@@ -581,8 +595,14 @@ function calculateMageItems() {
     };
 
   const items = { ...lastMageGear.gear };
-  if (isOnTrip() && currentTarget?.type !== "monster")
+  if (onTrip && !currentTarget) {
     Object.assign(items, MAGE_TRAVEL_GEAR);
+    if (
+      getServerSlot("mainhand")?.name === "broom" ||
+      findMaxLevelItem("broom") >= 0
+    )
+      items.mainhand = "broom";
+  }
   return wantsMidasGear() ? { ...items, ...MIDAS_GEAR } : items;
 }
 

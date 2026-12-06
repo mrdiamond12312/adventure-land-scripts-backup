@@ -483,13 +483,14 @@ class StrategicSmartMove {
 
   /**
    * Check Mage condition before blinking
-   * @returns true if mage can blink
+   * @returns true if mage can blink, never mid-loot
    */
-  hasMpToBlink() {
+  canBlink() {
     return (
       character.ctype === "mage" &&
       character.mp >= G.skills["blink"].mp &&
-      !is_on_cooldown("blink")
+      !is_on_cooldown("blink") &&
+      !isLooting
     );
   }
 
@@ -687,6 +688,7 @@ class StrategicSmartMove {
       if (
         blinkLocation &&
         !is_on_cooldown("blink") &&
+        !isLooting &&
         character.mp > parent.G.skills["blink"].mp + magiportReserveMp() &&
         this.isBlinkWorth(pathLength)
       ) {
@@ -699,7 +701,7 @@ class StrategicSmartMove {
           () => true,
           (e) => console.warn(e) ?? false,
         );
-        await use_skill("blink", [blinkLocation.x, blinkLocation.y]);
+        await castBlink([blinkLocation.x, blinkLocation.y]);
         if (await landing)
           this._resyncProgress(pathFindingResult, progress, lastIndex + 1);
       }
@@ -1281,13 +1283,13 @@ class StrategicSmartMove {
           this.isDoingSomethingMagical = true;
           let blinked = false;
           try {
-            if (!this.hasMpToBlink()) {
+            if (!this.canBlink()) {
               await waitUntil(
-                () => this.hasMpToBlink(),
+                () => this.canBlink(),
                 SMART_MOVE_CONFIG.BLINK_MP_WAIT_TIMEOUT_MS,
               );
             }
-            if (!this.hasMpToBlink()) {
+            if (!this.canBlink()) {
               throw new Error("Timed out waiting for mp/cooldown to blink");
             }
             if (character.map !== segment.map) {
@@ -1298,7 +1300,7 @@ class StrategicSmartMove {
 
             const landing = this.waitForNewMap("blink");
             landing.catch(() => {});
-            await use_skill("blink", [segment.x, segment.y]);
+            await castBlink([segment.x, segment.y]);
             await landing;
             blinked = true;
           } catch (e) {
