@@ -18,6 +18,8 @@ const EVENT_SWITCH_MARGIN = 0.001;
 
 // Sniping mobs
 const SNIPE_MAX_PREDICTED_HP = 200;
+/** Mtypes shot at any hp once inside dartgun reach */
+const SNIPE_ALWAYS_MTYPES = ["grinch"];
 
 var lastPartyHealRequest = 0;
 
@@ -328,7 +330,7 @@ function getPredictedHp(entity) {
 }
 
 /**
- * Anything nearly dead that is already inside dartgun range
+ * A SNIPE_ALWAYS_MTYPES mob, else anything nearly dead, already inside dartgun range
  *  so it costs the merchant nothing but the shot.
  * @returns {Object|undefined}
  */
@@ -346,6 +348,7 @@ function getSnipeTarget() {
     if (!entity || entity.type !== "monster" || entity.rip || entity.dead)
       continue;
     if (distance(character, entity) > snipeRange) continue;
+    if (SNIPE_ALWAYS_MTYPES.includes(entity.mtype)) return entity;
 
     const predictedHp = getPredictedHp(entity);
     if (predictedHp <= 0 || predictedHp >= bestHp) continue;
