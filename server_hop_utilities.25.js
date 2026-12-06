@@ -765,7 +765,7 @@ function getFighterSnipeSighting(type) {
  * @param {{mobs: string[], maxAgeMs: number, stayMs: Object<string, number>}} config the snipe rule's
  * @returns {(HopSighting & {map: string, x: number, y: number, seenAt: number})|undefined}
  */
-function getSnipeTarget(config) {
+function getHopSnipeSighting(config) {
   const sightings = readStore(REALM_SIGHTINGS_LS_KEY);
   const now = Date.now();
   const isAffordable = (sighting) =>

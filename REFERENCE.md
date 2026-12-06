@@ -3998,6 +3998,19 @@ without parking on him. It exists while Kane is known on main (in sight or a fre
 we are on `main` or `cave`, or more than 3 strangers' rogues are in view on any map
 (`GRINCH_KANE_DRAG`). If no spawn reaches, there is no spot.
 
+Every drag, the grinch's included, is the priest's. Each character runs `assignRoles` on its own
+view, so its drag branch also triggers on `getDragBossOnAlly`, not just on our own target.
+Otherwise a warrior targeting something else falls through to the plain tank split, makes
+himself tanker and taunts or agitates the dragged boss off the priest, who absorbs it back.
+
+While an ally's drag is still en route (`getAllyDragUnderway`: past `DRAG_ARRIVAL_DISTANCE` of
+its spot), the others stop adding mobs that end up on the dragger and fear him. The mage skips
+cburst pulls and the warrior skips pull agitate. Cleave still swings, but only if the free mobs it
+won't one-shot, on top of what is already on the dragger, fit under the dragger's courage
+(`hasCourageFor(..., dragger)`). Mobs that already have a target are not counted. Each character
+publishes `courage` / `mcourage` / `pcourage` in `characterStatus`. With no published info the
+check fails, so cleave holds.
+
 Off main the drag walks the grinch out of the map. Checked in node/server.js: his only move ability
 is `portal`, and `port_monster` sends him only to his own target, landing at `target.x - 8`. That
 happens through `stop_pursuit` without `force`: past the ~557px chase leash, `cant_move`,
@@ -5188,7 +5201,7 @@ HP race come first, and the party goes back to the Witch afterwards.
     and `checkedAt ≥ seenAt`. It used to apply only while standing on that realm, so from home a
     spent sighting looked valid again (ping-pong). `forgetSpecialMobSighting` stamps `realm`
     alongside `checkedAt`.
-  - `getSnipeTarget` takes the fresher of the observers' sighting and the fighters' own
+  - `getHopSnipeSighting` takes the fresher of the observers' sighting and the fighters' own
     `scoutInfo` report on our realm (`getFighterSnipeSighting`). The spotlight moves on every ~13s,
     so the observer sighting used to age past `maxAgeMs` mid-hunt, and `goHome` pulled the party
     off a live mob.

@@ -96,6 +96,7 @@ async function usePullSkills() {
         !havePulledEnoughMobs &&
         !formidableMonsterAppeared &&
         !mobsInAgitateRange.some(isHandsOffMob) &&
+        !getAllyDragUnderway() &&
         character.mp >= warriorAoeMpFloor() &&
         !is_on_cooldown("agitate");
 

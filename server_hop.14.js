@@ -217,7 +217,7 @@ const HOP_RULES = [
       },
     },
     decide: (ctx, config) => {
-      const target = getSnipeTarget(config);
+      const target = getHopSnipeSighting(config);
       if (!target) return;
 
       if (!isOnCurrentRealm(target))

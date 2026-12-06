@@ -365,18 +365,43 @@ function getSafeCleaveWeapon(strategyName) {
         listOfNoTargetMonsterInRange.length === 0
       : listOfNoTargetMonsterInRange.length === 0;
 
-  const hasRiskyMob = allMobs.some(isRiskyToPull);
+  // Every free mob counts here, harmless or not: the swing aggroes it either way
+  const hasRiskyMob = [
+    ...mobsTargetingSelf,
+    ...mobsList.filter((mob) => !mob.target),
+  ].some(isRiskyToPull);
 
   const hasBurningNonAggro = listOfNoTargetMonsterInRange.some(
     (mob) => mob.abilities?.burn,
   );
+
+  // An ally's drag: what the swing leaves alive must still fit under the dragger's courage
+  const draggedBoss = getAllyDragUnderway();
+  const dragger = draggedBoss && get_player(draggedBoss.target);
+  const fitsDraggerCourage =
+    !draggedBoss ||
+    (!!dragger &&
+      hasCourageFor(
+        mobsList.filter(
+          (mob) =>
+            !mob.target &&
+            !canOneShotWithWeapon(
+              cleaveWeapon.info,
+              [mob],
+              CLEAVE_ONE_HIT_MULTIPLIER,
+            ),
+        ),
+        listOfMonsterAttacking(dragger),
+        dragger,
+      ));
 
   const isSafeToCleave =
     isSafeToAggro &&
     !hasRiskyMob &&
     !hasBurningNonAggro &&
     !isFeared &&
-    !formidableMob;
+    !formidableMob &&
+    fitsDraggerCourage;
 
   return isSafeToCleave ? cleaveWeapon : undefined;
 }

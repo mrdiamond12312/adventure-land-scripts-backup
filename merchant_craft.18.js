@@ -410,7 +410,21 @@ async function craft(item, craftQuantity = 1, place = find_npc("craftsman")) {
     }
   }
 
-  if (isEnoughIngredients) {
+  // Mirrors the client's auto_craft check: bank stock and locked items don't count
+  const isInBag = G.craft[item].items.every(([quantity, name, level]) =>
+    character.items.some(
+      (owned) =>
+        owned &&
+        !owned.l &&
+        !owned.b &&
+        !owned.giveaway &&
+        owned.name === name &&
+        (owned.level ?? 0) === (level ?? 0) &&
+        (owned.q ?? 1) >= quantity,
+    ),
+  );
+
+  if (isEnoughIngredients && isInBag) {
     const craftAll = async () => {
       for (let trial = 0; trial < craftQuantity; trial++) await auto_craft(item);
     };

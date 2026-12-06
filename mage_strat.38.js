@@ -590,7 +590,7 @@ function getMonstersToCBurst() {
   const partyHealer = get_entity(HEALER) ?? get_entity(RANGER);
   const partyTanker = get_entity(TANKER);
 
-  if (!partyHealer || !partyTanker) return [];
+  if (!partyHealer || !partyTanker || getAllyDragUnderway()) return [];
 
   const healerHealPerSecond = healerHps(partyHealer);
   const MAX_SAFE_DPS = healerHealPerSecond * 0.95;

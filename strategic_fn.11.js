@@ -2476,11 +2476,19 @@ function listOfMonsterAttacking(characterEntity) {
  * @param {Object[]} [mobsOnMe] - listOfMonsterAttacking(character), when the caller already has it
  * @returns {boolean} whether taking them on keeps us within courage for each of their damage types
  */
-function hasCourageFor(incoming, mobsOnMe = listOfMonsterAttacking(character)) {
+function hasCourageFor(
+  incoming,
+  mobsOnMe = listOfMonsterAttacking(character),
+  holder = character,
+) {
+  // Another character's courage is only known from what it published
+  const stats =
+    holder.name === character.name ? character : getCharacterInfo(holder.name);
+  if (!stats) return false;
   const limits = {
-    physical: character.courage,
-    magical: character.mcourage,
-    pure: character.pcourage,
+    physical: stats.courage,
+    magical: stats.mcourage,
+    pure: stats.pcourage,
   };
   const pile = [...mobsOnMe, ...incoming];
 
@@ -2641,7 +2649,10 @@ function isOnPartyFarmSpot() {
 }
 
 function assignRoles() {
-  const dragRoute = getBossDragRoute(get_targeted_monster());
+  // An ally's drag counts even while we target something else, so we agree on its tanker
+  const dragRoute =
+    getBossDragRoute(get_targeted_monster()) ??
+    getBossDragRoute(getDragBossOnAlly());
 
   // The crypt is kited from range
   if (character.map === "crypt" && partyMems.includes(PRIEST)) {

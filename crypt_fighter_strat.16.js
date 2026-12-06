@@ -175,7 +175,6 @@ function publishCryptKit() {
     cryptScare:
       locate_item("jacko") !== -1 || character.slots.orb?.name === "jacko",
     cryptGuard: isAssignedAsTanker() ? cryptMemory.guard : undefined,
-    courage: character.courage,
   });
 
   const seen = cryptMemory.unwritten;

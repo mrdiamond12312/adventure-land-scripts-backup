@@ -22,6 +22,9 @@ function characterStatus(entity) {
     rip: entity.rip,
     target: entity.target,
     esize: entity.esize,
+    courage: entity.courage,
+    mcourage: entity.mcourage,
+    pcourage: entity.pcourage,
     stackRoom: stackRoomOf(entity.items),
   };
 }

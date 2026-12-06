@@ -284,6 +284,13 @@ function getDragBossOnAlly() {
   }
 }
 
+/** @returns {Object|undefined} a dragged boss an ally is still walking to its spot: our pulls would land on the dragger */
+function getAllyDragUnderway() {
+  const boss = getDragBossOnAlly();
+  const spot = boss && getDragSpot(getBossDragRoute(boss)[1]);
+  return spot && distance(boss, spot) > DRAG_ARRIVAL_DISTANCE ? boss : undefined;
+}
+
 function withFixedSpot(target, spot) {
   return {
     ...target,
