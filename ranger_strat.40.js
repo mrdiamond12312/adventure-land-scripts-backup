@@ -62,16 +62,22 @@ function chooseBowForSplashing(targets) {
 }
 
 /**
- * Whether waking `mob` with a splash is acceptable: it barely scratches us, or
+ * Whether waking `bystander` with a splash is acceptable: it barely scratches us, or
  * the same splash kills it outright.
- * @param {Object} mob - the unaggroed bystander in the blast
+ * @param {Object} bystander - the unaggroed mob in the blast
+ * @param {Object} mob - the one we shoot; splash is a share of its hit
  * @returns {boolean}
  */
-function isNegligibleMob(mob) {
-  return (
-    isHarmlessMob(mob) ||
-    isDyingToOurShot(mob, (character.explosion ?? 0) / 100)
-  );
+function isNegligibleMob(bystander, mob) {
+  if (isHarmlessMob(bystander)) return true;
+  const [defense] = mitigationStats(damageTypeOf(character));
+  const splashHit =
+    (character.attack *
+      mitigation(character, mob) *
+      damage_multiplier(bystander[defense] ?? 0) *
+      (character.explosion ?? 0)) /
+    100;
+  return bystander.hp < splashHit * SHOT_DAMAGE_MARGIN;
 }
 
 /**
@@ -89,7 +95,8 @@ function isSafeToShoot(mob, splashRadius = getSplashRadius(0)) {
   return !hasUntargetedMonsterAround(
     mob,
     splashRadius,
-    (bystander) => hasWatchoutAbility(bystander) || !isNegligibleMob(bystander),
+    (bystander) =>
+      hasWatchoutAbility(bystander) || !isNegligibleMob(bystander, mob),
   );
 }
 

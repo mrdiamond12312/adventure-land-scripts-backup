@@ -2651,6 +2651,17 @@ Two dead ends from it: a `max_hp` ratio cannot tell adds from unrelated small mo
 aggroed (porcupines at the ent spot) or from summoned minions (plantoid is 1.5% of an ent,
 nerfedmummy 0.001% of franky); a summoner's minions are listed in `G.monsters[mtype].spawns`.
 
+## Damage taken amp: curse, mark, hex (`incomingDamageAmp`, 2026-12-06)
+
+The server scales every hit, after defense, by `(100 + target.incdmgamp) / 100`, and a monster's
+`incdmgamp` is the sum over its conditions (`cursed` +20, `hexed` +20, `marked` +10, stacking). The
+client only sees `mob.s`, so `incomingDamageAmp` sums `G.conditions[name].incdmgamp`, and
+`mitigation` multiplies it in. Every prediction built on it (`calculateDamage`, `getSwingKills`,
+one-shot and overkill checks) counts it. That matters most for grow farming: without it a cursed
+mob meant to be spared died a swing early. Splash scales the finished main hit, so it carries the
+main target's amp, not the splashed mob's own. `sortPullTargets` prefers the most-amped mob only
+after growth and overkill rank, so curse never overrides a grow decision.
+
 ## Grow spawn groups: who takes the killing blow (`growth_tracker.34.js`, 2026-10-18)
 
 Spawn groups flagged `grow: true` in `G.maps[map].monsters` (plantoid, goo, bee, mummy, most farm

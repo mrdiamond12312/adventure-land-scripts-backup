@@ -136,7 +136,7 @@ function piercingOf(entity, pierce) {
 
 /**
  * Share of a hit that gets through the target's defense, as the server
- * mitigates it: the attacker's piercing counts twice.
+ * mitigates it: the attacker's piercing counts twice, then incdmgamp scales it.
  * @param {Object} from - attacker, player or monster
  * @param {Object} to - target
  * @param {Object} [options]
@@ -156,8 +156,9 @@ function mitigation(
     ignoreHardshell = false,
   } = {},
 ) {
+  const amp = 1 + incomingDamageAmp(to) / 100;
   const [defense, pierce] = mitigationStats(damageType);
-  if (!defense) return 1;
+  if (!defense) return amp;
 
   const hardshellArmor =
     ignoreHardshell && defense === "armor" && to.s?.hardshell
@@ -165,8 +166,10 @@ function mitigation(
       : 0;
   const piercing = piercingOf(from, pierce) + extraPiercing;
 
-  return damage_multiplier(
-    ((to[defense] ?? 0) - hardshellArmor) * defenseRate - piercing * 2,
+  return (
+    damage_multiplier(
+      ((to[defense] ?? 0) - hardshellArmor) * defenseRate - piercing * 2,
+    ) * amp
   );
 }
 
@@ -319,10 +322,22 @@ function overkillRank(mob) {
 }
 
 /**
- * @param {Object[]} mobs - sorted in place, tagged with cluster_count, growth_rank, overkill_rank, growth_damage
+ * @param {Object} entity
+ * @returns {number} % extra damage it takes: a player's stat, a monster's conditions (curse, mark)
+ */
+function incomingDamageAmp(entity) {
+  if (entity?.type !== "monster") return entity?.incdmgamp ?? 0;
+  return Object.keys(entity.s ?? {}).reduce(
+    (sum, name) => sum + (G.conditions[name]?.incdmgamp ?? 0),
+    0,
+  );
+}
+
+/**
+ * @param {Object[]} mobs - sorted in place, tagged with cluster_count, growth_rank, overkill_rank, damage_amp, growth_damage
  * @param {number} blastRadius
  * @param {(lhs: Object, rhs: Object) => number} [first] - outranks the cluster order
- * @returns {Object[]} by growth rank, overkill, clumpiest, growth damage, highest hp, nearest
+ * @returns {Object[]} by growth rank, overkill, damage amp, clumpiest, growth damage, highest hp, nearest
  */
 function sortPullTargets(mobs, blastRadius, first = () => 0) {
   const isTrackingGrowth = typeof growthKillRank === "function";
@@ -330,6 +345,7 @@ function sortPullTargets(mobs, blastRadius, first = () => 0) {
     mob.cluster_count = numberOfMonsterAroundTarget(mob, blastRadius);
     mob.growth_rank = isTrackingGrowth ? growthKillRank(mob) : 0;
     mob.overkill_rank = overkillRank(mob);
+    mob.damage_amp = incomingDamageAmp(mob);
     mob.growth_damage = isTrackingGrowth ? growthDamageRank(mob) : 0;
   }
 
@@ -338,6 +354,7 @@ function sortPullTargets(mobs, blastRadius, first = () => 0) {
       first(lhs, rhs) ||
       lhs.growth_rank - rhs.growth_rank ||
       lhs.overkill_rank - rhs.overkill_rank ||
+      rhs.damage_amp - lhs.damage_amp ||
       rhs.cluster_count - lhs.cluster_count ||
       lhs.growth_damage - rhs.growth_damage ||
       rhs.hp - lhs.hp ||
@@ -376,7 +393,11 @@ function isDyingToOurShot(mob, multiplier = 1) {
   if (!mob) return false;
 
   return (
-    mob.hp < calculateDamage(character, mob) * SHOT_DAMAGE_MARGIN * multiplier
+    mob.hp <
+    character.attack *
+      mitigation(character, mob) *
+      SHOT_DAMAGE_MARGIN *
+      multiplier
   );
 }
 
@@ -1262,6 +1283,8 @@ function explosionScore(
     (character.explosion || character.blast || 0) +
     (itemInfo.explosion_delta ?? 0);
   const radius = explosion / BLAST_DIVISOR || BLAST_RADIUS;
+  // Splashed mobs assumed as armored as the one we shoot
+  const [splashDefense] = mitigationStats(damageTypeOf(character));
   // Expected damage with this bow's crit over the one we hold: a crit doubles
   // the hit, so each point of crit chance is worth one extra point of damage
   const crit = character.crit ?? 0;
@@ -1289,12 +1312,11 @@ function explosionScore(
         burnChance
       : 0;
 
-    return (
-      accumulator +
-      attack +
-      ((attack * explosion) / 100) * Math.max(0, cluster - 1) +
-      burn
-    );
+    const hit = attack * mitigation(character, mob);
+    const splashHit =
+      (hit * damage_multiplier(mob[splashDefense] ?? 0) * explosion) / 100;
+
+    return accumulator + hit + splashHit * Math.max(0, cluster - 1) + burn;
   }, 0);
 
   return score * critRate;

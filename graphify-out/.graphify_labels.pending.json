@@ -6,6 +6,7 @@
   "13": "ProjectileManagement",
   "17": "growth_tracker.34.js",
   "19": "equipBatch",
+  "27": "caracAL runner / coordinator",
   "28": "server_hop.14.js",
   "29": "basic_function_loop.45.js",
   "30": "merchant_gear.43.js",
@@ -16,10 +17,10 @@
   "42": "pickTankGear",
   "43": "merchant_lucky_slot_finder.30.js",
   "45": "merchant_luring.24.js",
+  "46": "Bosses before the Witch (HOP_RULES / planHop)",
   "47": "special_mob_fighter_strat.28.js",
+  "49": "numberOfMonsterAroundTarget",
   "50": "merchant_service.19.js",
-  "51": "Fighter targeting is a strategy chain (selectFightTarget)",
   "53": "Per-skill loops (runSkillLoop canUse/cast/whileMoving)",
-  "72": "basic_warrior.9.js",
-  "75": "calculateDamage"
+  "72": "basic_warrior.9.js"
 }

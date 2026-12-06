@@ -312,9 +312,9 @@
     "semantic_hash": ""
   },
   "ranger_strat.40.js": {
-    "mtime": 1796421623.543942,
-    "seen": 1796421650.9275455,
-    "ast_hash": "dd8d4391d5dd96848e8ed6631421d4cb",
+    "mtime": 1796552030.6986475,
+    "seen": 1796552295.1417134,
+    "ast_hash": "2bbea6858a3b7a5829b9b861f238be6e",
     "semantic_hash": ""
   },
   "rogue_strat.42.js": {
@@ -354,9 +354,9 @@
     "semantic_hash": "d5afee2319260658ef7343d08e750748"
   },
   "strategic_fn.11.js": {
-    "mtime": 1796547568.665879,
-    "seen": 1796547615.4991379,
-    "ast_hash": "ae73e553a3b9534ae71f1dc752d662df",
+    "mtime": 1796552289.2515213,
+    "seen": 1796552295.1417134,
+    "ast_hash": "2abf2e6596fd3b7c6c1a713e48b230c4",
     "semantic_hash": ""
   },
   "strategic_smart_move.21.js": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "REFERENCE.md": {
-    "mtime": 1796547644.0145714,
-    "seen": 1796549263.1866176,
-    "ast_hash": "fca32171329eddf1362c2dea6853d9ff",
+    "mtime": 1796551791.358481,
+    "seen": 1796551797.0258586,
+    "ast_hash": "bf7e188bf83b5932016ff8fa22908396",
     "semantic_hash": ""
   }
 }
