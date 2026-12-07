@@ -29,12 +29,8 @@ const UPGRADE_CONFIG = {
 /** Vendor item failed on purpose */
 const FAILSTACK_FODDER = "helmet";
 
-/** Spare leveled copies failed before a helmet is bought: these sets and items plus vendor gear, `pull` per bank visit */
-const FAILSTACK_POOL = {
-  sets: ["bunny", "wanderers"],
-  items: ["xmashat", "xmassweater", "xmaspants"],
-  pull: 3,
-};
+/** Spare leveled helmets failed before one is bought, `pull` per bank visit */
+const FAILSTACK_POOL = { pull: 3 };
 
 /** Gold kept before any fodder is bought */
 const FAILSTACK_GOLD_FLOOR = 100_000_000;
@@ -494,24 +490,16 @@ function findFodderSlot(maxLevel) {
 }
 
 /**
- * A copy the server would fail at `newLevel` for us: it tries that very level,
- * is low grade, and is vendor gear or in a pool set. Spareness is the caller's.
+ * A helmet the server would fail at `newLevel` for us: it tries that very
+ * level and is low grade. Spareness is the caller's.
  * @param {object} item
  * @param {number} newLevel
  * @returns {boolean}
  */
 function isPoolFodder(item, newLevel) {
-  if (!item || item.l || item.p || item.ach) return false;
-  if ((item.level ?? 0) !== newLevel - 1 || item_grade(item) > 1) return false;
-
-  const def = G.items[item.name];
-  if (!def?.upgrade || UPGRADE_CONFIG[item.name]) return false;
-  if (IGNORE.includes(item.name) || isCraftIngredient(item.name)) return false;
-  return (
-    FAILSTACK_POOL.items.includes(item.name) ||
-    FAILSTACK_POOL.sets.includes(def.set) ||
-    !!findVendorMerchantOf(item.name)
-  );
+  if (item?.name !== FAILSTACK_FODDER || item.l || item.p || item.ach)
+    return false;
+  return (item.level ?? 0) === newLevel - 1 && item_grade(item) <= 1;
 }
 
 /**
@@ -542,18 +530,15 @@ function selectPrimlingPull() {
 }
 
 /**
- * Spare pool copies for a stack at `newLevel`, cheapest fail first. A line
- * gives only what it holds above its keep threshold.
+ * Leveled helmets for a stack at `newLevel`, cheapest fail first.
  * @param {number} newLevel
  * @param {number} [excludeSlot] - the bag slot being upgraded
  * @returns {Array<{ item: object, where: "bag"|"bank", slot: number, pack?: string, floor?: string, cost: number, failChance: number }>}
  */
 function listPoolFodder(newLevel, excludeSlot) {
-  const gear = getMerchantGearCounts();
-  const level = newLevel - 1;
   const copies = [];
   const consider = (item, where, slot, pack, floor) => {
-    if (!isPoolFodder(item, newLevel) || gear.has(item.name)) return;
+    if (!isPoolFodder(item, newLevel)) return;
     const chance =
       G.upgrades[item_grade({ name: item.name, level: 0 })]?.[newLevel];
     if (!chance) return;
@@ -576,18 +561,11 @@ function listPoolFodder(newLevel, excludeSlot) {
     consider(item, "bank", slot, pack, floor),
   );
 
-  copies.sort(
+  return copies.sort(
     (lhs, rhs) =>
       lhs.cost / lhs.failChance - rhs.cost / rhs.failChance ||
       (lhs.where === "bag" ? -1 : 1),
   );
-
-  const spare = {};
-  return copies.filter(({ item }) => {
-    const key = getItemKey(item);
-    spare[key] ??= countKeyAtOrAbove(key, level) - getKeepThreshold(key);
-    return spare[key]-- > 0;
-  });
 }
 
 /**

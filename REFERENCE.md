@@ -6423,6 +6423,15 @@ leaving `requestPrimling()` for the bank loop to bring out with the scrolls. A r
 waiting on its primling asks the same way. `isPoolFodder` also skips `IGNORE` names, which the
 sets and vendor test would otherwise take (`supermittens`, `carrotsword`, `staff`, `blade`).
 
+**Helmets only (2026-12-08).** In play the pool lost gold: `item_value` is the NPC sale price,
+far under what bunny/wanderers/xmas copies and leveled vendor gear fetch from players, so the
+pick burned them as "cheap" fails. The pool is now leveled helmets alone (bag or bank), still
+priced at `item_value` + scroll against a bought climb. Helmet is the right vendor fodder: every
+vendor upgradable shares grades 7/9/10/12, so equal fail chances, and helmet is the cheapest
+(3.2k; gloves 3.4k, mace 3.7k). The keep-threshold filter went with the sets: `getKeepThreshold`
+reads `KEEP_THRESHOLD.helmet` (3, the slot type) for the item named `helmet`, which would hold
+back the first three. Helmets are in `IGNORE`, so `isPoolFodder` matches the name directly.
+
 ## A computer in the bank waits, it does not walk (2026-11-15)
 
 `canUseNpcsRemotely()` is false inside the bank even with a computer, since the bank refuses every
