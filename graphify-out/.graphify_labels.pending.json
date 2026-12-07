@@ -13,12 +13,17 @@
   "31": "item_info",
   "35": "Fighter targeting chain (selectFightTarget order)",
   "38": "drainPendingSurges",
+  "41": "basic_warrior.9.js",
   "42": "pickTankGear",
   "43": "merchant_lucky_slot_finder.30.js",
   "45": "merchant_luring.24.js",
+  "46": "Bosses before the Witch (HOP_RULES / planHop)",
   "47": "special_mob_fighter_strat.28.js",
   "49": "calculateDamage",
   "50": "merchant_service.19.js",
   "51": "Fighter targeting is a strategy chain (selectFightTarget)",
-  "53": "Per-skill loops (runSkillLoop canUse/cast/whileMoving)"
+  "53": "Per-skill loops (runSkillLoop canUse/cast/whileMoving)",
+  "54": "merchant_scout.29.js",
+  "55": "Realm fatigue and home-drop hopping",
+  "56": "getAlliedNames"
 }

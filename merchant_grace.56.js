@@ -47,8 +47,20 @@ const FAILSTACK_LOOKAHEAD = 12;
 /** Grace one fodder fail adds: 1/4.5 personal + 1/3 realm-wide */
 const FAILSTACK_GRACE = 1 / 4.5 + 1 / 3;
 
+/** Most grace the pity counters give: min(3, player/4.5) + min(6, server/3) */
+const FAILSTACK_MAX_COUNTER_GRACE = 9;
+
+/** A grade-0 item's own igrace */
+const HELMET_IGRACE = 1;
+
 /** Grace a scroll-less primling adds */
 const FEED_GRACE = 0.5;
+
+/** Grace a primling adds through a stat scroll, on items that take one */
+const STAT_FEED_GRACE = 1;
+
+/** Stat scrolls one stat feed consumes, by item grade */
+const STAT_FEED_SCROLLS = [1, 10, 100, 1000];
 
 /** Highest scroll grade the planner buys */
 const GRACE_MAX_SCROLL_GRADE = 2;
@@ -188,7 +200,7 @@ function modelUpgradeChance(item, graceNum, scrollGrade, usePrimling) {
   const cap = high
     ? Math.min(base + 0.36, base * 3)
     : Math.min(base + 0.24, base * 2);
-  return Math.min(chance, cap);
+  return Math.min(chance, cap, 1);
 }
 
 /** @returns {number} the lowest grace number that explains a chance the server reported */
@@ -278,10 +290,11 @@ function planGraceUpgrade(state) {
     const fed = pickUpgradeSend(
       item,
       worth,
-      graceNum + FEED_GRACE,
+      graceNum + (state.statFeed ? STAT_FEED_GRACE : FEED_GRACE),
       primlings - 1,
     );
-    const cost = (fed.spend + PRIMLING_VALUE) / fed.chance;
+    const cost =
+      (fed.spend + PRIMLING_VALUE + (state.statFeed?.cost ?? 0)) / fed.chance;
     if (cost < plan.costPerSuccess)
       plan = { ...plan, action: "feed", costPerSuccess: cost };
   }
@@ -301,26 +314,45 @@ function getFailstackCost(state, send) {
   const newLevel = (item.level ?? 0) + 1;
   const fodder = pickFailstackFodder(newLevel, state.itemIndex);
   if (!fodder) return Infinity;
-  const { failChance, cost: attemptCost } = fodder;
+  const attemptCost = fodder.cost;
   const chanceAt = (grace) =>
     modelUpgradeChance(item, grace, send.scrollGrade, send.usePrimling);
 
+  // Pity counters give at most 3 (player) + 6 (server) grace
+  const counters = Math.max(0, graceNum - state.floorGraceNum);
+  const stackedCounters = (fails) =>
+    Math.min(FAILSTACK_MAX_COUNTER_GRACE, counters + fails * FAILSTACK_GRACE);
+
+  // The helmet rides the same counters, plus its own igrace
+  const helmet = { name: FAILSTACK_FODDER, level: newLevel - 1 };
+  const helmetFail = (fails) =>
+    1 -
+    modelUpgradeChance(
+      helmet,
+      HELMET_IGRACE + stackedCounters(fails),
+      item_grade(helmet),
+      false,
+    );
+
   // A fodder success wipes the stack
+  const failChance = helmetFail(0);
   const gain =
-    failChance * (chanceAt(graceNum + FAILSTACK_GRACE) - send.chance);
+    failChance *
+    (chanceAt(state.floorGraceNum + stackedCounters(1)) - send.chance);
   const risk = (1 - failChance) * (send.chance - chanceAt(state.floorGraceNum));
   if (gain < risk) return Infinity;
 
   let best = Infinity;
+  let attempts = 0;
   for (let fails = 1; fails <= FAILSTACK_LOOKAHEAD; fails++) {
     const stacked = pickUpgradeSend(
       item,
       worth,
-      graceNum + fails * FAILSTACK_GRACE,
+      state.floorGraceNum + stackedCounters(fails),
       primlings,
     );
     // Attempts for that many fails in a row
-    const attempts = (failChance ** -fails - 1) / (1 - failChance);
+    attempts = (attempts + 1) / helmetFail(fails - 1);
     best = Math.min(
       best,
       (stacked.spend + attempts * attemptCost) / stacked.chance,
@@ -399,12 +431,14 @@ async function planGraceStep(itemIndex) {
   updateGraceFeedback(key, reading.chance);
 
   const worth = getItemWorth(item);
+  const statFeed = getStatFeed(item);
   const plan = planGraceUpgrade({
     item,
     itemIndex,
     worth,
     graceNum,
     floorGraceNum,
+    statFeed,
     primlings: countPrimlings(),
     canFeed:
       hasPrimling && !graceFeedCapped[key] && itemGrace + igrace < newLevel + 1,
@@ -416,14 +450,19 @@ async function planGraceStep(itemIndex) {
   logGracePlan(item, plan, graceNum, worth);
 
   if (plan.action === "feed") {
+    const statSlot = statFeed ? await ensureStatScrolls(statFeed) : undefined;
+    if (statSlot === -1) return {};
+    const feedGrace = statFeed ? STAT_FEED_GRACE : FEED_GRACE;
     lastGraceFeed = {
       key,
       chance: reading.chance,
       gain:
-        modelUpgradeChance(item, graceNum + FEED_GRACE, grade, true) -
+        modelUpgradeChance(item, graceNum + feedGrace, grade, true) -
         modelUpgradeChance(item, graceNum, grade, true),
     };
-    await upgrade(itemIndex, undefined, primlingSlot).catch(() => {});
+    await upgrade(itemIndex, statSlot, locate_item("offeringp")).catch(
+      () => {},
+    );
     return { sent: true };
   }
 
@@ -461,6 +500,47 @@ function updateGraceFeedback(key, chance) {
       graceFeedCapped[key] = true;
   }
   lastGraceFeed = null;
+}
+
+/** @returns {number} copies of `name` in the bag and the bank */
+function countStatScrolls(name) {
+  return [...character.items, ...getItemBankSlots(name, true)].reduce(
+    (sum, item) => sum + (item?.name === name ? item.q ?? 1 : 0),
+    0,
+  );
+}
+
+/**
+ * A feed through the stat scroll the item already carries, so its stat type
+ * stays: undefined when the item takes none, has no type yet, or the scrolls
+ * can neither be bought nor are stocked.
+ * @returns {{ name: string, needed: number, cost: number } | undefined}
+ */
+function getStatFeed(item) {
+  if (!G.items[item.name]?.stat || !item.stat_type) return;
+  const name = Object.keys(G.items).find(
+    (id) =>
+      G.items[id].type === "pscroll" && G.items[id].stat === item.stat_type,
+  );
+  const needed = STAT_FEED_SCROLLS[item_grade(item)];
+  if (!name || !needed) return;
+  if (!findVendorMerchantOf(name) && countStatScrolls(name) < needed) return;
+  return { name, needed, cost: needed * G.items[name].g };
+}
+
+/** @returns {Promise<number>} a bag slot holding `needed` stat scrolls, or -1 */
+async function ensureStatScrolls({ name, needed }) {
+  const findStack = () =>
+    character.items.findIndex(
+      (item) => item?.name === name && (item.q ?? 1) >= needed,
+    );
+  if (findStack() === -1 && getItemBankSlots(name, true).length)
+    await retrieveBankItem(name, 0, { travel: false });
+
+  const held = character.items[locate_item(name)]?.q ?? 0;
+  if (held < needed && !isInBank() && findVendorMerchantOf(name))
+    await buy(name, needed - held).catch(() => {});
+  return findStack();
 }
 
 /** A success wipes that level's pity counters */

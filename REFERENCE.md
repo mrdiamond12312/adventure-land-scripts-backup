@@ -6432,6 +6432,25 @@ vendor upgradable shares grades 7/9/10/12, so equal fail chances, and helmet is 
 reads `KEEP_THRESHOLD.helmet` (3, the slot type) for the item named `helmet`, which would hold
 back the first three. Helmets are in `IGNORE`, so `isPoolFodder` matches the name directly.
 
+**The helmet's fail chance moves with the stack (`getFailstackCost`, 2026-12-08).** The helmet
+upgrades at the same target level, so it reads the same `ugrace[N]` counters as the item, plus its
+own igrace (+1 at grade 0). The old cost held its fail chance at `1 - base`; at +6 a 9-fail stack
+then priced at ~246 helmet tries against ~382 real, at +7 ~91 vs ~117 (live `G` 18327). Now the
+counter grace is `graceNum - floorGraceNum`, each depth's helmet chance comes from
+`modelUpgradeChance`, and attempts build as `(attempts + 1) / fail(k)`, a success restarting the
+run. The lookahead also clamps counter grace at 9 (`min(3, p/4.5) + min(6, S/3)`): `S.ugrace` is
+shared with every player on the server, so fails past its cap add nothing.
+`modelUpgradeChance` now also clamps at 1: the server's cap `min(base + 0.24, base * 2)` passes 1
+for a 98% helmet, which made its fail chance negative and every +2..+4 stack look free.
+
+**Stat feed (`getStatFeed`, 2026-12-08).** In the server's `pscroll` branch an offering adds
+`item.grace += 1`, where the scroll-less offering branch adds 0.5. So on an item with `def.stat`
+(vattire, supermittens, mshield, fury, starkillers) a feed sends the stat scroll too, at
+`[1, 10, 100, 1000][grade]` scrolls (8k each; 100 = 800k at grade 2) on top of the primling.
+The scroll sets `item.stat_type`, so only the scroll matching the item's current type is used,
+and an item with no type yet keeps the plain feed. Only str/int/dex are sold; any other type
+needs the stack in the bank.
+
 ## A computer in the bank waits, it does not walk (2026-11-15)
 
 `canUseNpcsRemotely()` is false inside the bank even with a computer, since the bank refuses every
