@@ -6652,3 +6652,23 @@ back with 4 entries and its 38 free slots counted as none: `bank_u` looked full 
 and treats the missing tail as empty. The server's bank `swap` also deletes `v` (pvp mark) and `m`
 from the copy it stores, so a marked bag stack merges into an existing bank stack
 (`isStackMergeable` no longer checks them).
+
+## A launch that throws after early login reloads the character (caracAL, 2026-12-09)
+
+After a hop, the game's `welcome` handler ran `launch_game()` → `create_map()` → `draw()` →
+`position_map()` with `map` still `null` and threw (`game "welcome" handler threw TypeError ...
+reading 'real_x'`). caracAL's `run_game_code` only logs it. Seen once (14:29, warrior + priest):
+afterwards the warrior swung ~1/5 of its attack speed, the server rejected swings at up to 275 px,
+the priest healed from 244 px, while every gate in our scripts read healthy. A restart cleared it.
+
+- caracAL's early login (`early_login: true`, CharacterThread.js) sets `game_loaded`, sends
+  `"loaded"` and `log_in` *before* the original `launch_game()`. A throw there still logs the
+  character in, and `new_game_logic` on `"start"` clears the 30 s `reload_task`, so a half-built
+  client plays on. Without early login the client's own login waits on `game_loaded` and the
+  reload heals it.
+- Fix (caracAL): the wrapper catches a throw from the original `launch_game()` after an early
+  login and calls `extensions.deploy()`, the same reload the 30 s timer uses.
+- Not a script-side check: early login forces `game_loaded = true` before the crash, `map` exists
+  again by `"start"`, and `draws` never moves under caracAL (`pause()` after start).
+- Why `map` was `null` there is unexplained: `create_map()` only skips building it when `paused`
+  (set only after `"start"`) or on a no_graphics generated map.
