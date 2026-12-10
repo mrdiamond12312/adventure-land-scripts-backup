@@ -769,7 +769,17 @@ function shouldAgitateBossBack() {
     return false;
 
   const boss = getStolenDragBoss()?.boss;
-  return !!boss && distance(character, boss) < G.skills["agitate"].range;
+  return (
+    !!boss &&
+    distance(character, boss) < G.skills["agitate"].range &&
+    !Object.values(parent.entities).some(
+      (mob) =>
+        mob.type === "monster" &&
+        !mob.target &&
+        is_in_range(mob, "agitate") &&
+        isRiskyToPull(mob),
+    )
+  );
 }
 
 // --- Snowman ---
