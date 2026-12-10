@@ -1,0 +1,404 @@
+{
+  ".claude/settings.json": {
+    "mtime": 1795850047.4299436,
+    "seen": 1795850846.6461232,
+    "ast_hash": "470d7b7eb4a4aeb8314b321b2d159f43",
+    "semantic_hash": "470d7b7eb4a4aeb8314b321b2d159f43"
+  },
+  "advance_smart_move.20.js": {
+    "mtime": 1796550685.8910453,
+    "seen": 1796550699.4314356,
+    "ast_hash": "db0be4b16e9498dc3e81874bf862ce8b",
+    "semantic_hash": ""
+  },
+  "archive.60.js": {
+    "mtime": 1796421621.4673204,
+    "seen": 1796421650.9275455,
+    "ast_hash": "104a2466258fb700f178abf8b9fb0b1b",
+    "semantic_hash": ""
+  },
+  "bank_sort.49.js": {
+    "mtime": 1796421621.497715,
+    "seen": 1796421650.9275455,
+    "ast_hash": "bf82b6c35f3934f75e092f57c249771c",
+    "semantic_hash": ""
+  },
+  "basic_archer.3.js": {
+    "mtime": 1796508676.43728,
+    "seen": 1796508700.6418705,
+    "ast_hash": "81039619bc781e0f172438d2b5d1cd0c",
+    "semantic_hash": ""
+  },
+  "basic_function.7.js": {
+    "mtime": 1796828475.9840987,
+    "seen": 1796828519.4959178,
+    "ast_hash": "10002890e40986319872a36c74ab9163",
+    "semantic_hash": ""
+  },
+  "basic_function_events.53.js": {
+    "mtime": 1796508676.4692788,
+    "seen": 1796508700.6418705,
+    "ast_hash": "95145df1dbe602f0aa9a6feff9d504f1",
+    "semantic_hash": ""
+  },
+  "basic_function_farms.54.js": {
+    "mtime": 1796508676.4722779,
+    "seen": 1796508700.6418705,
+    "ast_hash": "dc03abd6a97e968729ed55763cbf257d",
+    "semantic_hash": ""
+  },
+  "basic_function_kiting.47.js": {
+    "mtime": 1796592310.2848504,
+    "seen": 1796592316.5415802,
+    "ast_hash": "a9e7edec1d011a739d4518059cb0460b",
+    "semantic_hash": ""
+  },
+  "basic_function_loop.45.js": {
+    "mtime": 1796422141.9283466,
+    "seen": 1796422148.9311705,
+    "ast_hash": "0ddb67c278c01c4af2dcce84bd51d84a",
+    "semantic_hash": ""
+  },
+  "basic_function_loot.48.js": {
+    "mtime": 1796590774.4598343,
+    "seen": 1796590784.3112507,
+    "ast_hash": "3053ff2cc119b19cff8494f09a69d50d",
+    "semantic_hash": ""
+  },
+  "basic_function_trips.46.js": {
+    "mtime": 1796421621.9138458,
+    "seen": 1796421650.9275455,
+    "ast_hash": "413abdfb2138c6c63b7ed7669e00aaf8",
+    "semantic_hash": ""
+  },
+  "basic_mage.4.js": {
+    "mtime": 1796550150.1465948,
+    "seen": 1796550160.4987578,
+    "ast_hash": "1404a26c7ec1ec4dd0ca0d8c0ace9998",
+    "semantic_hash": ""
+  },
+  "basic_merchant.5.js": {
+    "mtime": 1796508741.0228279,
+    "seen": 1796508745.751409,
+    "ast_hash": "a627a3c2d7162407cd051fb1b722979a",
+    "semantic_hash": ""
+  },
+  "basic_priest.2.js": {
+    "mtime": 1796547628.7928016,
+    "seen": 1796547634.6019034,
+    "ast_hash": "5217140938e9be5bd6f5baa90a5b9a4a",
+    "semantic_hash": ""
+  },
+  "basic_ranger.32.js": {
+    "mtime": 1796508676.5492766,
+    "seen": 1796508700.6418705,
+    "ast_hash": "c9a31aa39ef0f04a911b1dfc52a5b673",
+    "semantic_hash": ""
+  },
+  "basic_rogue.31.js": {
+    "mtime": 1796508676.5562801,
+    "seen": 1796508700.6418705,
+    "ast_hash": "fa65c72334d389d22a24aeb78dbf83cb",
+    "semantic_hash": ""
+  },
+  "basic_warrior.9.js": {
+    "mtime": 1796547065.179919,
+    "seen": 1796547209.5416133,
+    "ast_hash": "977d21003cc8f481a71c6fcf0f8c49b7",
+    "semantic_hash": ""
+  },
+  "basic_with_regen.s.1.js": {
+    "mtime": 1796508676.5672884,
+    "seen": 1796508700.6418705,
+    "ast_hash": "db4f85b40f0de6de9bdb41c3bbd74330",
+    "semantic_hash": ""
+  },
+  "cave_fighter_strat.15.js": {
+    "mtime": 1796421622.2092607,
+    "seen": 1796421650.9275455,
+    "ast_hash": "0944720fae31a7f3fabad9c664bebac2",
+    "semantic_hash": "0944720fae31a7f3fabad9c664bebac2"
+  },
+  "character_info.55.js": {
+    "mtime": 1796547568.154578,
+    "seen": 1796547615.4991379,
+    "ast_hash": "655b066f0070f1e722cfc6060c5ee947",
+    "semantic_hash": ""
+  },
+  "crypt_fighter_strat.16.js": {
+    "mtime": 1796547568.5011747,
+    "seen": 1796547615.4991379,
+    "ast_hash": "0ef0a69b54ae0fd7c633e929e09a3abd",
+    "semantic_hash": ""
+  },
+  "crypt_strategy.16 - Copy.js": {
+    "mtime": 1796421622.3180764,
+    "seen": 1796421650.9275455,
+    "ast_hash": "83746e5c587e35116191a478432dd2c6",
+    "semantic_hash": ""
+  },
+  "daily_event_fighter_strat.26.js": {
+    "mtime": 1796546227.0688753,
+    "seen": 1796546239.7203603,
+    "ast_hash": "6a4741f365d049aa5086e8c907f1a065",
+    "semantic_hash": ""
+  },
+  "dark_mage_fighter_strat.61.js": {
+    "mtime": 1796421622.386656,
+    "seen": 1796421650.9275455,
+    "ast_hash": "9160d79a544c5c3f04ce5959d0ece66f",
+    "semantic_hash": "9160d79a544c5c3f04ce5959d0ece66f"
+  },
+  "debug_scripts.44.js": {
+    "mtime": 1796421622.4129107,
+    "seen": 1796421650.9275455,
+    "ast_hash": "39d7acc83e7301e00db393795ffd0255",
+    "semantic_hash": ""
+  },
+  "dungeon_fighter_strat.57.js": {
+    "mtime": 1796421622.4452624,
+    "seen": 1796421650.9275455,
+    "ast_hash": "3b68f9f46cc18107fe29587cac2ffb8d",
+    "semantic_hash": ""
+  },
+  "farming_fighter_strat.27.js": {
+    "mtime": 1796421622.4861736,
+    "seen": 1796421650.9275455,
+    "ast_hash": "71381bed34e761335ffeb51e40881658",
+    "semantic_hash": "71381bed34e761335ffeb51e40881658"
+  },
+  "growth_tracker.34.js": {
+    "mtime": 1796421622.5235164,
+    "seen": 1796421650.9275455,
+    "ast_hash": "7a048538402a612de926b6ca51d89eed",
+    "semantic_hash": "7a048538402a612de926b6ca51d89eed"
+  },
+  "mage_strat.38.js": {
+    "mtime": 1796550684.9489536,
+    "seen": 1796550699.4314356,
+    "ast_hash": "58f3cac31954a16d44f2b0c3508b0594",
+    "semantic_hash": ""
+  },
+  "manually_base.50.js": {
+    "mtime": 1796421622.6191854,
+    "seen": 1796421650.9275455,
+    "ast_hash": "84d3d2433119d91c2e540ebc5fe81cdb",
+    "semantic_hash": ""
+  },
+  "manually_cave_report.52.js": {
+    "mtime": 1796421622.6509817,
+    "seen": 1796421650.9275455,
+    "ast_hash": "cb1d249a82f10df2d442f2e4678872e0",
+    "semantic_hash": ""
+  },
+  "manually_follow.51.js": {
+    "mtime": 1796421622.6989915,
+    "seen": 1796421650.9275455,
+    "ast_hash": "e0349aed2dfca6ecdbe7f713056e82c4",
+    "semantic_hash": ""
+  },
+  "merchant_bank.17.js": {
+    "mtime": 1796466564.44232,
+    "seen": 1796466584.329251,
+    "ast_hash": "dffbdf3834ca4c45e4eb127d92193db8",
+    "semantic_hash": ""
+  },
+  "merchant_cavalry.35.js": {
+    "mtime": 1796421809.36121,
+    "seen": 1796421846.3999338,
+    "ast_hash": "6cb82b98968e60bf7d3504a695e4cd0c",
+    "semantic_hash": ""
+  },
+  "merchant_craft.18.js": {
+    "mtime": 1796549258.4150412,
+    "seen": 1796549263.1866176,
+    "ast_hash": "3dbf8d262f79fa059fd57e85521668c9",
+    "semantic_hash": ""
+  },
+  "merchant_exchange.23.js": {
+    "mtime": 1796504574.1071231,
+    "seen": 1796504580.2069337,
+    "ast_hash": "69e876dd4bcb84455f2c8af021ca762b",
+    "semantic_hash": ""
+  },
+  "merchant_frenzinesss.100.js": {
+    "mtime": 1796546460.8228364,
+    "seen": 1796546469.9448228,
+    "ast_hash": "f72befeb342368f92f3101d1b7e4b02c",
+    "semantic_hash": ""
+  },
+  "merchant_gathering.22.js": {
+    "mtime": 1796508649.4347322,
+    "seen": 1796508700.6418705,
+    "ast_hash": "66b8f309a84eca5813b404bab34b68dd",
+    "semantic_hash": ""
+  },
+  "merchant_gear.43.js": {
+    "mtime": 1796463827.984998,
+    "seen": 1796463834.9293387,
+    "ast_hash": "c04484a403579c56d59d0bf396534e46",
+    "semantic_hash": ""
+  },
+  "merchant_grace.56.js": {
+    "mtime": 1796913911.0678754,
+    "seen": 1796913920.0935528,
+    "ast_hash": "38ad8b94c7f097fcb12333b1e266c6ed",
+    "semantic_hash": ""
+  },
+  "merchant_lucky_slot_finder.30.js": {
+    "mtime": 1796508676.7743816,
+    "seen": 1796508700.6418705,
+    "ast_hash": "1d63ed448955d8b73d482a682b72f760",
+    "semantic_hash": ""
+  },
+  "merchant_luring.24.js": {
+    "mtime": 1796508676.78538,
+    "seen": 1796508700.6418705,
+    "ast_hash": "d4d8e3bacdcc988422b26f48b32b2b41",
+    "semantic_hash": ""
+  },
+  "merchant_scout.29.js": {
+    "mtime": 1796422654.4816723,
+    "seen": 1796422659.3471222,
+    "ast_hash": "776c563a5a5160dd267b5dce39083b03",
+    "semantic_hash": ""
+  },
+  "merchant_service.19.js": {
+    "mtime": 1796508676.7993824,
+    "seen": 1796508700.6418705,
+    "ast_hash": "1f7173da0ef6ba678c99fca67dc38c97",
+    "semantic_hash": ""
+  },
+  "merchant_upgrade.10.js": {
+    "mtime": 1796554165.662274,
+    "seen": 1796569429.9704125,
+    "ast_hash": "b7d749e2d536c437d77d543886d14a3e",
+    "semantic_hash": ""
+  },
+  "merchant_witch.36.js": {
+    "mtime": 1796421623.3811815,
+    "seen": 1796421650.9275455,
+    "ast_hash": "b898f98e139e3a99e039bf1e47195493",
+    "semantic_hash": ""
+  },
+  "normal_strategy.12.js": {
+    "mtime": 1796421623.4134817,
+    "seen": 1796421650.9275455,
+    "ast_hash": "b5566edf170ea5e1fe033ef2b866abc2",
+    "semantic_hash": ""
+  },
+  "other_class_msg_listener.8.js": {
+    "mtime": 1796458260.885856,
+    "seen": 1796458317.3478599,
+    "ast_hash": "b698b82059afcddbe1134cda860f657b",
+    "semantic_hash": ""
+  },
+  "party_plan.37.js": {
+    "mtime": 1796508676.829381,
+    "seen": 1796508700.6418705,
+    "ast_hash": "b9e004ecc0e3d42549a35c152e75fb7b",
+    "semantic_hash": ""
+  },
+  "priest_strat.41.js": {
+    "mtime": 1796421623.488253,
+    "seen": 1796421650.9275455,
+    "ast_hash": "b60f61509f400ce5e2b2ba6e06a0eaa9",
+    "semantic_hash": ""
+  },
+  "pull_strategy.13.js": {
+    "mtime": 1796547598.5446205,
+    "seen": 1796547615.4991379,
+    "ast_hash": "2673f0b6c49067d24c6cde2177786ad8",
+    "semantic_hash": ""
+  },
+  "ranger_strat.40.js": {
+    "mtime": 1796552030.6986475,
+    "seen": 1796552295.1417134,
+    "ast_hash": "2bbea6858a3b7a5829b9b861f238be6e",
+    "semantic_hash": ""
+  },
+  "rogue_strat.42.js": {
+    "mtime": 1796421623.571704,
+    "seen": 1796421650.9275455,
+    "ast_hash": "5187d779cc215255bf0d29c0ef8401bc",
+    "semantic_hash": ""
+  },
+  "server_hop.14.js": {
+    "mtime": 1796547195.5161202,
+    "seen": 1796547209.5416133,
+    "ast_hash": "9306be10e224ada5a211e8927e90350e",
+    "semantic_hash": ""
+  },
+  "server_hop_utilities.25.js": {
+    "mtime": 1796547195.4451084,
+    "seen": 1796547209.5416133,
+    "ast_hash": "5dce834e552ca9203f718e8e7299a75b",
+    "semantic_hash": ""
+  },
+  "sort_inv.6.js": {
+    "mtime": 1796421623.679283,
+    "seen": 1796421650.9275455,
+    "ast_hash": "1ea4d1070d57cb0b2529e65e0f1096fe",
+    "semantic_hash": ""
+  },
+  "special_mob_fighter_strat.28.js": {
+    "mtime": 1796421623.6989026,
+    "seen": 1796421650.9275455,
+    "ast_hash": "7854fdfe952b758b261219a5fd45e61d",
+    "semantic_hash": "7854fdfe952b758b261219a5fd45e61d"
+  },
+  "spider_den_fighter_strat.58.js": {
+    "mtime": 1796421623.7306626,
+    "seen": 1796421650.9275455,
+    "ast_hash": "d5afee2319260658ef7343d08e750748",
+    "semantic_hash": "d5afee2319260658ef7343d08e750748"
+  },
+  "strategic_fn.11.js": {
+    "mtime": 1796592310.288847,
+    "seen": 1796592316.5415802,
+    "ast_hash": "9add0b08a58aedc2448ba2ba396556f2",
+    "semantic_hash": ""
+  },
+  "strategic_smart_move.21.js": {
+    "mtime": 1796550693.575456,
+    "seen": 1796550699.4314356,
+    "ast_hash": "2f0c1ce61816ae1cff415daec90d8ca1",
+    "semantic_hash": ""
+  },
+  "taut_path.33.js": {
+    "mtime": 1796421623.845707,
+    "seen": 1796421650.9275455,
+    "ast_hash": "188393faf9d2811f501b3b403353aa3a",
+    "semantic_hash": "188393faf9d2811f501b3b403353aa3a"
+  },
+  "tomb_fighter_strat.59.js": {
+    "mtime": 1796421623.8789415,
+    "seen": 1796421650.9275455,
+    "ast_hash": "5a53cb511171135d5538814730a1ff02",
+    "semantic_hash": "5a53cb511171135d5538814730a1ff02"
+  },
+  "warrior_strat.39.js": {
+    "mtime": 1796569668.8509624,
+    "seen": 1796569676.0496552,
+    "ast_hash": "e6d2e91740565c4f4889fdeb413c4dc8",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1796508677.0060098,
+    "seen": 1796508700.6418705,
+    "ast_hash": "194d1040fd3dcb669bba96ccf4ada74e",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1796421623.9556465,
+    "seen": 1796421650.9275455,
+    "ast_hash": "fbe408b240c87b3b8afc6cfd553810fa",
+    "semantic_hash": ""
+  },
+  "REFERENCE.md": {
+    "mtime": 1796828503.9891317,
+    "seen": 1796828519.4964514,
+    "ast_hash": "d5b43296fb60cdc0e90b6c873d3651b5",
+    "semantic_hash": ""
+  }
+}

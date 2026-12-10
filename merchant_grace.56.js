@@ -342,6 +342,10 @@ function getFailstackCost(state, send) {
   const risk = (1 - failChance) * (send.chance - chanceAt(state.floorGraceNum));
   if (gain < risk) return Infinity;
 
+  // Ponty's resale price stands in for items without a configured value
+  const fodderBudget =
+    UPGRADE_CONFIG[item.name]?.value !== undefined ? worth : item_value(item) * 2;
+
   let best = Infinity;
   let attempts = 0;
   for (let fails = 1; fails <= FAILSTACK_LOOKAHEAD; fails++) {
@@ -353,6 +357,8 @@ function getFailstackCost(state, send) {
     );
     // Attempts for that many fails in a row
     attempts = (attempts + 1) / helmetFail(fails - 1);
+    // Fodder never outspends the item it stacks for
+    if (attempts * attemptCost > fodderBudget) break;
     best = Math.min(
       best,
       (stacked.spend + attempts * attemptCost) / stacked.chance,
@@ -445,6 +451,9 @@ async function planGraceStep(itemIndex) {
     canStack:
       fails < getMaxStackFails(newLevel) &&
       character.gold >= FAILSTACK_GOLD_FLOOR &&
+      // Fodder sits in the bag, which a tight bank cannot empty
+      !isBankTight &&
+      !isInvFull(RETRIEVE_SCROLL_SLOTS + FAILSTACK_POOL.pull) &&
       !!getBaseUpgradeChance(FAILSTACK_FODDER, newLevel),
   });
   logGracePlan(item, plan, graceNum, worth);

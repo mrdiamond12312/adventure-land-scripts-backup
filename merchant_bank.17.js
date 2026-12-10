@@ -76,7 +76,7 @@ const SALE_ABLE = [
   "wbreeches",
   "cclaw",
   "dagger",
-  "rednose",
+  // "rednose",
   "iceskates",
   "stinger",
   // armorring/resistancering eat vitring +2
@@ -108,8 +108,10 @@ const SALE_ABLE = [
 
   //Christmas loots
   "xmashat",
-  "xmassweater",
+  "xmasshoes",
   "xmaspants",
+  "merry",
+  "ornamentstaff",
   // "warmscarf",
 
   // Sell and replace by crypt's loots
