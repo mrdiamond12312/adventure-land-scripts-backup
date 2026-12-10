@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "basic_function_trips.46.js": {
-    "mtime": 1796421621.9138458,
-    "seen": 1796421650.9275455,
-    "ast_hash": "413abdfb2138c6c63b7ed7669e00aaf8",
+    "mtime": 1796916124.4537063,
+    "seen": 1796916137.3319259,
+    "ast_hash": "b0283a33f7c1a04fbb1e40c166bca8a5",
     "semantic_hash": ""
   },
   "basic_mage.4.js": {
@@ -198,9 +198,9 @@
     "semantic_hash": ""
   },
   "merchant_bank.17.js": {
-    "mtime": 1796466564.44232,
-    "seen": 1796466584.329251,
-    "ast_hash": "dffbdf3834ca4c45e4eb127d92193db8",
+    "mtime": 1796915952.3205118,
+    "seen": 1796916137.3319259,
+    "ast_hash": "f1ad6badf8a32be443d4221b6db0bbda",
     "semantic_hash": ""
   },
   "merchant_cavalry.35.js": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "merchant_craft.18.js": {
-    "mtime": 1796549258.4150412,
-    "seen": 1796549263.1866176,
-    "ast_hash": "3dbf8d262f79fa059fd57e85521668c9",
+    "mtime": 1796915951.3157215,
+    "seen": 1796916137.3319259,
+    "ast_hash": "c37f58f1ed43e4d04b55deaddbeb04d1",
     "semantic_hash": ""
   },
   "merchant_exchange.23.js": {

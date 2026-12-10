@@ -25,6 +25,13 @@ const BUYABLE = [
  */
 const craftLevelTargets = {};
 
+/**
+ * `name:level` of reached levelled ingredients whose recipe still lacks the rest:
+ * still reserved, but banked instead of held in the bag.
+ * shortcut: one recipe's verdict per key, last craft() wins; key it by recipe if two recipes share one.
+ */
+const craftWaiting = {};
+
 /** Cap on vendor items bought to fill one craft target, per recipe check. */
 const MAX_CRAFT_BUY = 27;
 
@@ -362,9 +369,10 @@ async function craft(item, craftQuantity = 1, place = find_npc("craftsman")) {
 
   // A recipe that cannot fire must stop holding its flat ingredients: the
   // levelled path releases its own, this one used to hold them for good
-  if (!isEnoughIngredients)
-    for (const [, name, level] of G.craft[item].items)
-      if (!level) releaseCraftLevel(name, 0);
+  for (const [, name, level] of G.craft[item].items) {
+    if (level) craftWaiting[`${name}:${level}`] = !isEnoughIngredients;
+    else if (!isEnoughIngredients) releaseCraftLevel(name, 0);
+  }
 
   // A computer crafts anywhere but the bank, so a duty only blocks what would move us
   const canCraftInPlace = canUseNpcsRemotely() && !fromBank.length;

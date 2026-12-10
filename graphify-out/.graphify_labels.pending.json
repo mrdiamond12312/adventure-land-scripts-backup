@@ -25,5 +25,7 @@
   "53": "Per-skill loops (runSkillLoop canUse/cast/whileMoving)",
   "54": "merchant_scout.29.js",
   "55": "Realm fatigue and home-drop hopping",
-  "56": "getAlliedNames"
+  "56": "getAlliedNames",
+  "58": "merchant_luring.24.js",
+  "72": "getRaceCandidates"
 }

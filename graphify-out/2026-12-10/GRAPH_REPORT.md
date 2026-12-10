@@ -1,7 +1,7 @@
 # Graph Report - adventure-land-scripts-backup  (2026-12-10)
 
 ## Corpus Check
-- 67 files · ~202,586 words
+- 67 files · ~202,604 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 

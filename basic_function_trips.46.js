@@ -135,6 +135,19 @@ async function sortInv() {
     return;
   if (!lockInventory("sort")) return;
 
+  // The server only stacks on arrival; imove onto a stack that fits merges the two
+  const items = character.items;
+  for (let a = 0; a < items.length; a++) {
+    if (!items[a] || items[a].l) continue;
+    const b = items.findIndex(
+      (item, i) => i > a && !item?.l && parent.can_stack(items[a], item),
+    );
+    if (b !== -1)
+      return swap(a, b)
+        .catch(() => {})
+        .finally(() => unlockInventory("sort"));
+  }
+
   // Snapshot items with their original slot
   const inv = character.items.map((item, slot) => ({ item, slot }));
 

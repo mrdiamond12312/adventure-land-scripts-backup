@@ -820,6 +820,7 @@ function getCraftReservedIndices() {
 
     const level = item.level ?? 0;
     const key = `${item.name}:${level}`;
+    if (craftWaiting[key]) return;
     if (left[key] === undefined) left[key] = getCraftReserved(item.name, level);
     if (left[key] <= 0) return;
 
