@@ -290,6 +290,23 @@ function getAbsorbGambleTarget() {
   }
 }
 
+/** @returns {boolean} whether only spawns are on the ally, each damage type under its courage (server: fear past it) */
+function isAllyUnderSpawnCourage(ally) {
+  const onAlly = listOfMonsterAttacking(ally);
+  const stats = getCharacterInfo(ally.name) ?? G.classes[ally.ctype] ?? {};
+  const limits = {
+    physical: stats.courage,
+    magical: stats.mcourage,
+    pure: stats.pcourage,
+  };
+  return onAlly.every(
+    (mob) =>
+      isMobSpawn(mob) &&
+      onAlly.filter(({ damage_type }) => damage_type === mob.damage_type)
+        .length < (limits[mob.damage_type] ?? 0),
+  );
+}
+
 // A stranger holding a dragged boss, else a party member (not us, not the tank) in absorb range and holding aggro, else an absorb gamble.
 function getAbsorbTarget() {
   const bossThief = getBossThiefToAbsorb();
@@ -314,7 +331,12 @@ function getAbsorbTarget() {
   );
   for (const memberId of vulnerableMems) {
     const member = get_entity(memberId);
-    if (member && is_in_range(member, "absorb") && canAbsorbInDungeon(member)) {
+    if (
+      member &&
+      is_in_range(member, "absorb") &&
+      !isAllyUnderSpawnCourage(member) &&
+      canAbsorbInDungeon(member)
+    ) {
       // The warrior's held mobs alone don't count: he taunts them back after the absorb
       const hasAggro = Object.values(parent.entities).some(
         (e) =>

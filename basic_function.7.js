@@ -582,6 +582,10 @@ restoreChests();
 if (parent.tagChestSource) parent.socket.off("drop", parent.tagChestSource);
 parent.tagChestSource = tagChestSource;
 parent.socket.on("drop", tagChestSource);
+if (parent.noteBornSpawns)
+  parent.socket.off("entities", parent.noteBornSpawns);
+parent.noteBornSpawns = noteBornSpawns;
+parent.socket.on("entities", noteBornSpawns);
 
 potionLoop();
 startCosmeticSkillLoops();

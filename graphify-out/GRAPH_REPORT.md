@@ -1,7 +1,7 @@
 # Graph Report - adventure-land-scripts-backup  (2026-12-10)
 
 ## Corpus Check
-- 67 files · ~202,746 words
+- 67 files · ~202,776 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 392,176 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4f82d4ee`
+- Built from commit: `80a2c841`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

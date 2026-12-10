@@ -2318,6 +2318,14 @@ something else is already holding it). The previous "are there crabx around" heu
 this replaced: it could leave the party chipping 1s off a cracked boss because adds happened to
 be nearby, or ignore a cracked boss when they weren't.
 
+The shell is `event_loop` (1s, server_functions.js:2589): down on a tick with no crabx on the server,
+natural or spawned (`get_monster("crabx")`), back on the next tick with any. Natural crabx respawn
+~4-5s after death; crabxx spawns one every 1s on a contributor while it has a target. Spawns
+vanish when scared (crediting crabxx coop to their target) and every hit on one credits crabxx too;
+a natural one has to die and credits nothing to crabxx. So while the shell is up `pickCrabxxTarget`
+ranks only spawns (`isMobSpawn`), and turns to natural crabx once no spawn is left in view: killed
+early, a natural one is back before the rest are down.
+
 The merchant reads the same flag from the other end (`BOSS_CONFIGS.crabxx.shouldAttack`,
 merchant_frenzinesss.100.js) — it parks with the stand open while `"1hp"` is set rather than
 spending shots for 1 damage each.
@@ -4045,6 +4053,9 @@ itself, not `KNOWN_TANKERS`) holding it, so the priest walks to them and absorbs
 stranger's. Our own party is always `isCoopFriendly` (shared party), so absorb costs its normal mp.
 Without it, a member holding franky was only covered by the generic absorb of a member with aggro,
 which waits for 600 spare mp, while the forced drag walked the priest off to the corner.
+
+The take-back agitate (`shouldAgitateBossBack`) holds while a free `isRiskyToPull` mob is in
+range: agitate takes every free mob in reach, so a stoning oneeye would come along with the boss.
 
 With the leash (`getBaitedBoss`), a leech holding the baited boss is no thief (`getBossThief`), and
 `resolveKiteTarget` skips `dragToSpot` while the boss is baited. Without both, the priest absorbed
@@ -6049,6 +6060,17 @@ with nothing fought closes the run, which covers a missed kill.
   under the cooldown but ahead of the mp floor. Its warrior taunt never fired (the priest tanks the
   crypt), and the warrior's own taunt pickers need a bait boss, a farm hold, the farm spot or the
   tanker role, none of which the crypt gives.
+- **Spawns wait for the ally's courage, everywhere (2026-12-10).** `getAbsorbTarget` skips an ally
+  holding only mob spawns (`isMobSpawn`) while each damage type is under its courage, mcourage or
+  pcourage: the server only fears past each one and the ally's scare clears them. First written
+  for Spike in `canAbsorbInCrypt`.
+- **Telling a boss's spawn from a map mob (`isMobSpawn`).** The server marks spawns (`spawn`,
+  `master`) but `monster_to_client` sends neither. What shows: a spawn is born already targeting a
+  player (`stype: "spawn"` → `target_player`), and vanishes when it loses that target. So
+  `noteBornSpawns` (socket `entities`) remembers every mob that arrives `young` with a target. A type
+  only bosses make (jr, greenjr) counts by type alone; one a map also spawns (crabx, bat) needs the
+  seen birth. Not hp-full-with-target: crabx has `aggro: 0.5` and shares crabxx's spawn box, so a
+  natural one hits a passer-by at full hp. Not `s.young` alone: it lasts 500ms.
 
 **Priest tanks the crypt, and freezing is part of the model (2026-11-15).** `assignRoles` pins the
 priest inside the crypt: a ranged tank can kite, a melee one cannot. Server facts behind it:

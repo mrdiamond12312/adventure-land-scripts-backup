@@ -437,6 +437,44 @@ function getAggroMobsToTake() {
   );
 }
 
+const mobSpawns = {
+  /** Types some boss's `spawns` makes */
+  types: new Set(
+    Object.values(G.monsters).flatMap((def) =>
+      (def.spawns ?? []).map(([, mtype]) => mtype),
+    ),
+  ),
+  /** Types a map also spawns on its own (crabx, bat): only a seen birth tells those apart */
+  mapTypes: new Set(
+    Object.values(G.maps).flatMap((map) =>
+      (map.monsters ?? []).map(({ type }) => type),
+    ),
+  ),
+  /** Mobs seen born on a player: the server targets only a boss's spawns at birth */
+  bornIds: new Set(),
+};
+
+/**
+ * Socket `entities` handler: remembers mobs that arrive young and already on a player.
+ * shortcut: a map mob whose aggro roll lands inside its 500ms `young` also counts; rare.
+ */
+function noteBornSpawns(data) {
+  for (const mob of data?.monsters ?? [])
+    if (mob.s?.young && mob.target) mobSpawns.bornIds.add(mob.id);
+
+  if (mobSpawns.bornIds.size > 500)
+    for (const id of mobSpawns.bornIds)
+      if (!parent.entities[id]) mobSpawns.bornIds.delete(id);
+}
+
+/** @returns {boolean} whether another mob's `spawns` made this mob (Spike's bats, crabxx's crabx, franky's nerfedmummies) */
+function isMobSpawn(mob) {
+  return (
+    mobSpawns.bornIds.has(mob.id) ||
+    (mobSpawns.types.has(mob.mtype) && !mobSpawns.mapTypes.has(mob.mtype))
+  );
+}
+
 /** @returns {boolean} whether no pull or AOE (taunt, agitate, cleave, cburst) may aggro it */
 function isRiskyToPull(mob) {
   return (

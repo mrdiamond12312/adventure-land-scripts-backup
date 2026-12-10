@@ -505,7 +505,9 @@ function pickCrabxxTarget(crabxx, crabxList) {
   let bestCrabx;
   let bestClusteredCrabx;
 
-  for (const crabx of crabxList) {
+  // Spawns credit crabxx and never respawn; natural crabx only once they are the last ones
+  const spawns = crabxList.filter(isMobSpawn);
+  for (const crabx of spawns.length ? spawns : crabxList) {
     if (!bestCrabx) {
       bestCrabx = crabx;
     } else {
@@ -548,7 +550,7 @@ async function holdCrabxxAggro(crabxx, crabxList) {
     character.mp > G.skills["agitate"].mp + 500;
 
   const hasCrabxSpawnedByCrabxx = crabxList.some(
-    (entity) => entity.s?.young && entity.target === character.name,
+    (entity) => isMobSpawn(entity) && entity.target === character.name,
   );
 
   if (isTanker) await fetchCrabxx(crabxx);
