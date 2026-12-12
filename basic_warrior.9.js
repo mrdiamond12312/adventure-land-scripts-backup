@@ -174,6 +174,7 @@ function getWarriorCast() {
                 ? []
                 : ["candycanesword"],
             prefer: ["frenzy"],
+            getWantedGear: calculateWarriorItems,
           }),
       ].filter(Boolean),
     );

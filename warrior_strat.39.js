@@ -27,7 +27,7 @@ const warriorHandModifier = (info, slot) =>
  * Damage per second on `target` with `picks` worn: landed hits with crits capped at its hp,
  * explosion splash on the mobs around it, and burn procs. On a rescue mob, the heal per second.
  * shortcut: mp is not modeled, the attack costs the warrior little; add it if he runs dry.
- * @returns {{dps: number, hitDps: number}} hitDps: the hit damage lifesteal draws on
+ * @returns {{dps: number, hitDps: number, explosion: number}} hitDps: the hit damage lifesteal draws on
  */
 function warriorFightModel(projected, picks, target, worn, context) {
   const frequencyDelta = WARRIOR_GEAR.weaponSlots.reduce(
@@ -50,10 +50,11 @@ function warriorFightModel(projected, picks, target, worn, context) {
     return {
       dps: hits * projected.attack * healMitigation(projected, target),
       hitDps: 0,
+      explosion: 0,
     };
 
   const crit = Math.min(projected.crit ?? 0, 100) / 100;
-  if (target["1hp"]) return { dps: hits * (1 + crit), hitDps: 0 };
+  if (target["1hp"]) return { dps: hits * (1 + crit), hitDps: 0, explosion: 0 };
 
   const hp = target.max_hp ?? target.hp ?? Infinity;
   const hit = projected.attack * mitigation(projected, target);
@@ -98,7 +99,7 @@ function warriorFightModel(projected, picks, target, worn, context) {
       : 0;
 
   const hitDps = hits * (main + splash);
-  return { dps: hitDps + burnDps, hitDps };
+  return { dps: hitDps + burnDps, hitDps, explosion };
 }
 
 /** @returns {{gear: Object, picks: Object}|undefined} best weapon pair, a two-hander with an empty offhand */
@@ -171,6 +172,7 @@ function publishLifestealHps(target, worn, context) {
 function pickWarriorGear(target, fixed) {
   const worn = getWornGearInfos();
   const clusters = new Map();
+  const wakes = new Map();
   const context = {
     incoming: avgDmgTaken(character),
     burnRivals: burnRivalRates(target),
@@ -183,10 +185,19 @@ function pickWarriorGear(target, fixed) {
         );
       return clusters.get(key);
     },
+    /** whether a splash this wide around the target would pull an idle risky mob */
+    wakesRiskyMob: (radius) => {
+      const key = Math.round(radius);
+      if (!wakes.has(key))
+        wakes.set(key, hasUntargetedMonsterAround(target, radius, isRiskyToPull));
+      return wakes.get(key);
+    },
   };
   publishLifestealHps(target, worn, context);
   const score = (projected, picks) => {
     const model = warriorFightModel(projected, picks, target, worn, context);
+    if (model.explosion && context.wakesRiskyMob(model.explosion / BLAST_DIVISOR))
+      return Infinity;
     let value = model.dps;
     // a 1hp target's dps counts hits, not hp: hp saved would outweigh them
     if (context.incoming > 0 && !target["1hp"]) {

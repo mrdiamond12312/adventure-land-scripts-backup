@@ -80,7 +80,8 @@ function isSafeToHit(target) {
  * `strategy` travels and returns the entity to hit,
  * `shouldAttack` is the only gate before we shoot — tanked bosses use `isSafeToHit`,
  * the harmless ones only check their own quirk.
- * @type {Object<string, {shouldJoin: () => boolean, shouldAttack: (target?: Object) => boolean, strategy: () => Promise<Object|undefined>}>}
+ * `rangeRate` overrides EVENT_RANGE_RATE for the orbit.
+ * @type {Object<string, {rangeRate?: number, shouldJoin: () => boolean, shouldAttack: (target?: Object) => boolean, strategy: () => Promise<Object|undefined>}>}
  */
 const BOSS_CONFIGS = {
   crabxx: {
@@ -158,6 +159,7 @@ const BOSS_CONFIGS = {
     },
   },
   franky: {
+    rangeRate: 0.5,
     shouldJoin: () => isEventTanked("franky"),
     shouldAttack: isSafeToHit,
     strategy: async () => {
@@ -486,7 +488,7 @@ async function fightCurrentEvent(promisesToAwait) {
   // hitAndRun kites off get_target(), so hand it the boss before anything else
   change_target(target);
 
-  rangeRate = EVENT_RANGE_RATE;
+  rangeRate = config.rangeRate ?? EVENT_RANGE_RATE;
 
   // Hold the orbit either way — backing off just walks us out of the fight
   if (!keepMerchantSafe()) return false;

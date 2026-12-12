@@ -16,7 +16,6 @@
   "41": "getEnRouteTarget",
   "42": "pickAmuletWithFrenzy",
   "43": "merchant_lucky_slot_finder.30.js",
-  "45": "merchant_luring.24.js",
   "46": "Bosses before the Witch (HOP_RULES / planHop)",
   "47": "special_mob_fighter_strat.28.js",
   "50": "merchant_service.19.js",
@@ -26,5 +25,6 @@
   "55": "Realm fatigue and home-drop hopping",
   "56": "getAlliedNames",
   "58": "merchant_luring.24.js",
-  "72": "getRaceCandidates"
+  "72": "getRaceCandidates",
+  "74": "character_info.55.js"
 }
