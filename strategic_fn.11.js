@@ -1764,19 +1764,24 @@ function buildEquipPromises(suggestedItems, options) {
     promises.push(sendUnequip("offhand"));
   }
 
-  // The higher copy of a weapon in both hands goes in the mainhand
+  // The higher copy of a weapon in both hands goes in the mainhand: the offhand's
+  // comes off to the bag, then the loop below equips both hands from it
   const heldMainhand = getServerSlot("mainhand");
   const heldOffhand = getServerSlot("offhand");
+  const bothHands = suggestedItems.mainhand;
+  const mainhandBest = Math.max(
+    heldMainhand?.name === bothHands ? heldMainhand.level ?? 0 : -1,
+    getServerItem(findMaxLevelItem(bothHands))?.level ?? -1,
+  );
   if (
-    suggestedItems.mainhand &&
-    suggestedItems.offhand === suggestedItems.mainhand &&
-    heldMainhand?.name === suggestedItems.mainhand &&
-    heldOffhand?.name === suggestedItems.mainhand &&
-    (heldOffhand.level ?? 0) > (heldMainhand.level ?? 0)
-  ) {
+    bothHands &&
+    suggestedItems.offhand === bothHands &&
+    heldOffhand?.name === bothHands &&
+    (heldOffhand.level ?? 0) > mainhandBest &&
+    !isSlotLeased("offhand") &&
+    character.items.some((_, num) => !getServerItem(num))
+  )
     promises.push(sendUnequip("offhand"));
-    delete suggestedItems.offhand;
-  }
 
   const usedCounts = {};
   const wantedEquips = [];
@@ -2296,8 +2301,11 @@ function maybeImpactSwap(
     projectileEtaMs(mob) > projectileEtaMs(best) ? mob : best,
   );
   const etaMs = projectileEtaMs(farthest);
+  // reserved gear goes out only once the restore's reply is back: one more round trip
   const holdLimitFor = (slots) =>
-    cycleMs - character.ping - (slots + reservedSlots) * EQUIP_PENALTY_MS;
+    cycleMs -
+    character.ping * (reservedSlots ? 2 : 1) -
+    (slots + reservedSlots) * EQUIP_PENALTY_MS;
 
   const heldOffhand = getServerSlot("offhand");
   const canFreeOffhand =

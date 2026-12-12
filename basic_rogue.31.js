@@ -116,7 +116,10 @@ function getRogueCast() {
         !ms_to_next_skill("invis") && use_skill("invis"),
         castOnAttackCooldown("attack", attackTarget),
         isFollowUpRiding && castFollowUp(followUp, attackTarget),
-        maybeImpactSwap(attackTarget, { rolls: isFollowUpRiding ? 2 : 1 }),
+        maybeImpactSwap(attackTarget, {
+          rolls: isFollowUpRiding ? 2 : 1,
+          getWantedGear: () => calculateRogueItemsCached(attackTarget),
+        }),
       ].filter(Boolean),
     );
 }
