@@ -89,8 +89,11 @@ function refineTarget(target) {
               !isRiskyToPull(mob) &&
               isPullBrave(mob, mobsOnMe) &&
               !canOneShotWithWeapon(heldWeaponInfo, [mob]) &&
-              partyDmgRecieved + calculateDamage(mob, character) <
-                healerHps(character) * 0.9,
+              (mob.max_hp < TRIVIAL_MOB_MAX_HP ||
+                mob.hp < 1000 ||
+                calculateDamage(mob, character) < 150 ||
+                partyDmgRecieved + calculateDamage(mob, character) <
+                  healerHps(character)),
           )
           .sort(
             (lhs, rhs) => distance(rhs, character) - distance(lhs, character),
@@ -105,8 +108,7 @@ function refineTarget(target) {
       ? getNextPoisonTarget(mobsInRange) ?? target
       : target;
 
-  // The tanker's pull beats a pin, a priority boss beats the pull
-  // The tanker's pull still beats a pin
+  // The tanker's pull beats a pin
   const focus =
     targetToTaunt ?? (isPinnedTarget(target) ? target : targetToPoison);
 

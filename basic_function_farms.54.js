@@ -49,8 +49,8 @@ const FARMS = {
   },
   fireroamer: {
     map: "desertland",
-    // at: { x: 156, y: -982 },
-    between: ["fireroamer"],
+    // Nearest the fireroamer middle that still zaps (420) the gscorpion spawn edge
+    at: { x: 264, y: -860 },
     mobs: ["ent", "fireroamer", "gscorpion", "mechagnome"],
     tanker: PRIEST,
     warriorHeld: ["ent", "mechagnome"],

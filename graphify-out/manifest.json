@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "basic_function.7.js": {
-    "mtime": 1796828475.9840987,
-    "seen": 1796828519.4959178,
-    "ast_hash": "10002890e40986319872a36c74ab9163",
+    "mtime": 1796919438.5459988,
+    "seen": 1797110221.5271366,
+    "ast_hash": "b28a67a43e1083eeb2932061f6798b4e",
     "semantic_hash": ""
   },
   "basic_function_events.53.js": {
@@ -42,9 +42,9 @@
     "semantic_hash": ""
   },
   "basic_function_farms.54.js": {
-    "mtime": 1796508676.4722779,
-    "seen": 1796508700.6418705,
-    "ast_hash": "dc03abd6a97e968729ed55763cbf257d",
+    "mtime": 1797110454.4109774,
+    "seen": 1797110458.1644428,
+    "ast_hash": "9d009ab0e77226b80368ea25cb5cb25c",
     "semantic_hash": ""
   },
   "basic_function_kiting.47.js": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "basic_priest.2.js": {
-    "mtime": 1796547628.7928016,
-    "seen": 1796547634.6019034,
-    "ast_hash": "5217140938e9be5bd6f5baa90a5b9a4a",
+    "mtime": 1797110342.7931445,
+    "seen": 1797110346.0699265,
+    "ast_hash": "aa5b723470179d89de21e1adf2b4fef8",
     "semantic_hash": ""
   },
   "basic_ranger.32.js": {
@@ -126,9 +126,9 @@
     "semantic_hash": ""
   },
   "crypt_fighter_strat.16.js": {
-    "mtime": 1796547568.5011747,
-    "seen": 1796547615.4991379,
-    "ast_hash": "0ef0a69b54ae0fd7c633e929e09a3abd",
+    "mtime": 1796919155.1638372,
+    "seen": 1797110221.5271366,
+    "ast_hash": "daecda353863b6ec07966aa33361e4f4",
     "semantic_hash": ""
   },
   "crypt_strategy.16 - Copy.js": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "daily_event_fighter_strat.26.js": {
-    "mtime": 1796918911.7121503,
-    "seen": 1796918921.092966,
-    "ast_hash": "d1916dd6747c2f18d5e631cb2eb3fe26",
+    "mtime": 1796922006.2975345,
+    "seen": 1797110221.5271366,
+    "ast_hash": "29a7e6172b9b28aa5c2e90974841cd47",
     "semantic_hash": ""
   },
   "dark_mage_fighter_strat.61.js": {
@@ -354,9 +354,9 @@
     "semantic_hash": "d5afee2319260658ef7343d08e750748"
   },
   "strategic_fn.11.js": {
-    "mtime": 1796592310.288847,
-    "seen": 1796592316.5415802,
-    "ast_hash": "9add0b08a58aedc2448ba2ba396556f2",
+    "mtime": 1796919437.3513446,
+    "seen": 1797110221.5271366,
+    "ast_hash": "be64b2a684379d5fc43e2cceb2e2246d",
     "semantic_hash": ""
   },
   "strategic_smart_move.21.js": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "REFERENCE.md": {
-    "mtime": 1796918911.9173834,
-    "seen": 1796918921.092966,
-    "ast_hash": "9c13524f59dd90765c9b9b44841a4f56",
+    "mtime": 1796922024.9177082,
+    "seen": 1797110221.5271366,
+    "ast_hash": "bcd6f9210e2bf9bab86e61882bfb25f9",
     "semantic_hash": ""
   }
 }
