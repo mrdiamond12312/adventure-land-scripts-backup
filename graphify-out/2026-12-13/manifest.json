@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "basic_rogue.31.js": {
-    "mtime": 1797117108.8407893,
-    "seen": 1797117114.7524533,
-    "ast_hash": "e2b45b0607db37ffaa62af0dceea6dd7",
+    "mtime": 1797117277.7623725,
+    "seen": 1797117607.4676387,
+    "ast_hash": "4b606ff45e66bd865f1eb705f9e2bfd6",
     "semantic_hash": ""
   },
   "basic_warrior.9.js": {
@@ -354,9 +354,9 @@
     "semantic_hash": "d5afee2319260658ef7343d08e750748"
   },
   "strategic_fn.11.js": {
-    "mtime": 1797117108.8397875,
-    "seen": 1797117114.7524533,
-    "ast_hash": "ae8e5e6e23f7d16affb1df10f6ebe58a",
+    "mtime": 1797117600.3801465,
+    "seen": 1797117607.4676387,
+    "ast_hash": "3d3d078509ea1702f72c641c0efcb71c",
     "semantic_hash": ""
   },
   "strategic_smart_move.21.js": {

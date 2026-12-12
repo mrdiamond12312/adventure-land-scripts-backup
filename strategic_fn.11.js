@@ -2345,7 +2345,8 @@ function maybeImpactSwap(
     const freed = freeSlot || mustFreeOffhand ? 1 : 0;
     if (
       !impactSwapFits(slots, freed, cycleMs) ||
-      (mustLand && etaMs >= holdLimitFor(slots + freed))
+      // with gear waiting, a swap that can't hold to the landing only spends its budget
+      ((mustLand || reservedSlots) && etaMs >= holdLimitFor(slots + freed))
     )
       continue;
 
