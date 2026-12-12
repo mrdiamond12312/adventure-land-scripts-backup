@@ -1,7 +1,7 @@
 # Graph Report - adventure-land-scripts-backup  (2026-12-13)
 
 ## Corpus Check
-- 67 files · ~203,404 words
+- 67 files · ~203,457 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 392,176 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c9b7c56c`
+- Built from commit: `5c6656e6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -361,15 +361,15 @@ Nodes (7): characterInfoCache, characterStatus(), getCharacterInfo(), lastStatus
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `The crypt run is judged, not listed (crypt_fighter_strat.16.js)` connect `Crypt Fight` to `Warrior Cleave`, `Daily Event Bosses`, `Kiting & Targeting`, `kaansoral/adventureland_mongodb server source`, `Cavalry Oneeye Tagging`, `Party Plan & Deploy`?**
-  _High betweenness centrality (0.097) - this node is a cross-community bridge._
+  _High betweenness centrality (0.096) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `useCryptStrategy()` (e.g. with `basic_function.7.js` and `isCryptBoss()`) actually correct?**
   _`useCryptStrategy()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Leader sends party invites (partyMems[0])`, `Server hopping for bosses`, `adventureland_mongodb server repo` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Merchant Bank Storage` be split into smaller, more focused modules?**
   _Cohesion score 0.05700852189244784 - nodes in this community are weakly interconnected._
-- **Why does `kaansoral/adventureland_mongodb server source` connect `kaansoral/adventureland_mongodb server source` to `merchant_frenzinesss.100.js`, `Crypt Fight`, `Upgrade Grace Planning`, `growth_tracker.34.js`, `Realm fatigue and home-drop hopping`?**
-  _High betweenness centrality (0.088) - this node is a cross-community bridge._
+- **Why does `startMerchantLoops()` connect `Merchant Home & Stand` to `Merchant Bank Storage`, `merchant_frenzinesss.100.js`, `Upgrade & Compound`, `merchant_service.19.js`, `Cavalry Oneeye Tagging`, `merchant_scout.29.js`, `merchant_luring.24.js`, `basic_function_loop.45.js`?**
+  _High betweenness centrality (0.081) - this node is a cross-community bridge._
 - **Are the 18 inferred relationships involving `startMerchantLoops()` (e.g. with `basic_merchant.5.js` and `getLoopInterval()`) actually correct?**
   _`startMerchantLoops()` has 18 INFERRED edges - model-reasoned connections that need verification._
 - **Should `dungeon_fighter_strat.57.js` be split into smaller, more focused modules?**

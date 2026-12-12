@@ -1876,10 +1876,21 @@ function isHoldingOnly(names) {
 
 const KILL_BONUS_STATS = ["luck", "xp", "gold"];
 
-/** @param {Object} [item] - an item, or just `{name}` */
+/** @param {Object} [item] - an item, or just `{name}`; a piece of a worn set whose bonus gives luck/xp/gold counts */
 function hasKillBonus(item) {
   const info = item_info(item);
-  return KILL_BONUS_STATS.some((stat) => (info?.[stat] ?? 0) > 0);
+  if (KILL_BONUS_STATS.some((stat) => (info?.[stat] ?? 0) > 0)) return true;
+
+  const set = G.sets[G.items[item?.name]?.set];
+  if (!set) return false;
+  const worn = Object.values(character.slots).filter(
+    (slotItem) => slotItem && set.items.includes(slotItem.name),
+  ).length;
+  return Object.entries(set).some(
+    ([pieces, bonus]) =>
+      Number(pieces) <= worn &&
+      KILL_BONUS_STATS.some((stat) => (bonus?.[stat] ?? 0) > 0),
+  );
 }
 
 const IMPACT_SWAP_LEASE = "impact";
