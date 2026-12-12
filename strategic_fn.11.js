@@ -2306,7 +2306,7 @@ function maybeImpactSwap(
     ? shotCycleMs(true)
     : ms_to_next_skill("attack") || shotCycleMs();
   const reservedSlots = getWantedGear
-    ? Math.max(1, Math.ceil(countWaitingGear(getWantedGear()) / 2))
+    ? Math.ceil(countWaitingGear(getWantedGear()) / 2)
     : 0;
   const farthest = shotTargets.reduce((best, mob) =>
     projectileEtaMs(mob) > projectileEtaMs(best) ? mob : best,
