@@ -111,16 +111,19 @@ function pickWarriorWeapons(score, fixed, incumbents) {
   const mainNames = fixed.mainhand
     ? [fixed.mainhand]
     : names.filter((name) => fitsMainhand(copies[name][0]));
-  const offNames = [
-    undefined,
-    ...names.filter((name) => fitsWeaponHand(copies[name][0], "offhand")),
-  ];
+  const offNames = fixed.offhand
+    ? [fixed.offhand]
+    : [
+        undefined,
+        ...names.filter((name) => fitsWeaponHand(copies[name][0], "offhand")),
+      ];
 
   const pairs = [];
   for (const mainName of mainNames) {
     const mainhand = copies[mainName]?.[0];
     if (!mainhand) continue;
     const doublehand = classWeaponModifier(mainhand).doublehand;
+    if (doublehand && fixed.offhand) continue;
     for (const offName of doublehand ? [undefined] : offNames) {
       const offhand =
         offName === undefined
@@ -135,6 +138,9 @@ function pickWarriorWeapons(score, fixed, incumbents) {
       });
     }
   }
+  // no one-hand mainhand fits the luck offhand: score the pair freely
+  if (!pairs.length && fixed.offhand)
+    return pickWarriorWeapons(score, { ...fixed, offhand: undefined }, incumbents);
   if (!pairs.length) return undefined;
 
   pairs.sort((lhs, rhs) => lhs.score - rhs.score);
@@ -226,6 +232,7 @@ function pickWarriorGear(target, fixed) {
     ...warriorGearState.picks,
   };
   const weapons = pickWarriorWeapons(score, fixed, incumbents);
+  if (weapons && weapons.gear.offhand !== fixed.offhand) delete fixed.offhand;
   const rest = pickGearByScore(
     getGearSlots(WARRIOR_GEAR.weaponSlot).filter((slot) => !(slot in fixed)),
     score,
@@ -239,7 +246,7 @@ function pickWarriorGear(target, fixed) {
   return { ...gear, ...fixed };
 }
 
-/** Scored gear; luck/xp gear on top but the weapons; xmace on stun bosses, paleclaw while a cleave lands */
+/** Scored gear; luck/xp gear on top but the mainhand; xmace on stun bosses, paleclaw while a cleave lands */
 function calculateWarriorItems() {
   const target = get_target();
   const lucky = shouldWearLuckGear();
@@ -258,7 +265,7 @@ function calculateWarriorItems() {
       ...(lucky ? pickStatGear("luck") : wise ? pickStatGear("xp") : {}),
       ...(paleclaw && { amulet: "paleclaw" }),
     };
-    for (const slot of WARRIOR_GEAR.weaponSlots) delete fixed[slot];
+    delete fixed.mainhand;
     if (stun) fixed.mainhand = "xmace";
 
     return target?.type === "monster"
