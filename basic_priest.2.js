@@ -62,7 +62,6 @@ function refineTarget(target) {
 
   if (!target) return {};
 
-  const partyDmgRecieved = avgPartyDmgTaken(partyMems);
   const mobsInSearchRange = Object.values(parent.entities).filter(
     (entity) =>
       entity.type === "monster" &&
@@ -78,28 +77,22 @@ function refineTarget(target) {
   const mobsOnMe = listOfMonsterAttacking(character);
 
   // A taunt that one-shots is just a wasted swing
-  const targetToTaunt =
-    isAssignedAsTanker() &&
-    typeof usePullStrategies === "function" &&
-    currentStrategy === usePullStrategies
-      ? mobsInRange
-          .filter(
-            (mob) =>
-              !mob.target &&
-              !isRiskyToPull(mob) &&
-              isPullBrave(mob, mobsOnMe) &&
-              !canOneShotWithWeapon(heldWeaponInfo, [mob]) &&
-              (mob.max_hp < TRIVIAL_MOB_MAX_HP ||
-                mob.hp < 1000 ||
-                calculateDamage(mob, character) < 150 ||
-                partyDmgRecieved + calculateDamage(mob, character) <
-                  healerHps(character)),
-          )
-          .sort(
-            (lhs, rhs) => distance(rhs, character) - distance(lhs, character),
-          )
-          .shift()
-      : null;
+  const baitedBoss = getBaitedBoss();
+  const targetToTaunt = isAssignedAsTanker()
+    ? mobsInRange
+        .filter(
+          (mob) =>
+            !mob.target &&
+            !mob.immune &&
+            !mob["1hp"] &&
+            !isTrainingTarget(mob) &&
+            !isBaitHeld(mob, baitedBoss) &&
+            !canOneShotWithWeapon(heldWeaponInfo, [mob]) &&
+            isSafeToPull(mob, mobsOnMe),
+        )
+        .sort((lhs, rhs) => distance(rhs, character) - distance(lhs, character))
+        .shift()
+    : null;
 
   const targetToPoison =
     (character.slots.orb?.name === "test_orb" ||
@@ -388,6 +381,42 @@ function shouldPriestScare() {
   return !isAssignedAsTanker() || character.hp < 0.2 * character.max_hp;
 }
 
+/**
+ * @param {Object} mob - not yet on anyone
+ * @param {Object[]} mobsOnMe
+ * @returns {boolean} whether the zapper or a taunt may pull it
+ */
+function isSafeToPull(mob, mobsOnMe) {
+  if (
+    IGNORE_ABILITIES.some((skill) =>
+      Object.keys(mob.abilities ?? {}).includes(skill),
+    )
+  )
+    return false;
+
+  if (!isPullBrave(mob, mobsOnMe)) return false;
+
+  const tank = get_player(TANKER) ?? character;
+  if (
+    mob.max_hp < TRIVIAL_MOB_MAX_HP ||
+    mob.hp < 1000 ||
+    calculateDamage(mob, tank) < 150
+  )
+    return true;
+
+  // A pulled farm mob ends up on the tank, us included
+  if (isFarmMob(mob))
+    return (
+      calculateDamage(mob, tank) + avgPartyDmgTaken(partyMems) <
+      healerHps(character)
+    );
+
+  return (
+    calculateDamage(mob, character) + avgPartyDmgTaken(partyMems) <
+    healerHps(character)
+  );
+}
+
 function getZapTarget() {
   const hasZapper =
     character.slots.ring1?.name === "zapper" ||
@@ -431,42 +460,7 @@ function getZapTarget() {
       weak: entity.max_hp < TRIVIAL_MOB_MAX_HP,
       killable: isZapKillable(entity),
     }))
-    .filter((entity) => {
-      if (entity.target) return true;
-
-      if (
-        IGNORE_ABILITIES.some((skill) =>
-          Object.keys(entity.abilities ?? {}).includes(skill),
-        )
-      )
-        return false;
-
-      if (!isPullBrave(entity, mobsOnMe)) return false;
-
-      if (
-        entity.weak ||
-        entity.hp < 1000 ||
-        calculateDamage(entity, get_player(TANKER) ?? character) < 150
-      )
-        return true;
-
-      // A pulled farm mob ends up on the tank, us included
-      if (isFarmMob(entity))
-        return (
-          calculateDamage(entity, get_player(TANKER) ?? character) +
-            avgPartyDmgTaken(partyMems) <
-          healerHps(character)
-        );
-
-      if (!isTanker) {
-        return (
-          calculateDamage(entity, character) + avgPartyDmgTaken(partyMems) <
-          healerHps(character)
-        );
-      }
-
-      return false;
-    })
+    .filter((entity) => entity.target || isSafeToPull(entity, mobsOnMe))
     .sort((lhs, rhs) => {
       const farmFirst = Number(isFarmMob(rhs)) - Number(isFarmMob(lhs));
       if (farmFirst) return farmFirst;
