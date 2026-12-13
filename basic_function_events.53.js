@@ -14,6 +14,7 @@ const PARTICIPATABLE_EVENTS = [
   "pinkgoo",
   "goobrawl",
   "abtesting",
+  "rudolph",
 ];
 
 function serverCurrentlyHasLiveEvent() {

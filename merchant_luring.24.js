@@ -1,5 +1,11 @@
 // Luring: the mecha gnome, and the ent train dragged to the party's farm spot.
 
+/** The gnomes go to the mage at the Grinch too, as fightSimpleBoss skips him on a safe map */
+function isGrinchFightOn() {
+  const grinch = server.status.grinch;
+  return !!grinch?.live && !G.maps[grinch.map]?.safe;
+}
+
 async function lureMechaGnome() {
   let nextDelay = 1000;
 
@@ -49,7 +55,7 @@ async function lureMechaGnome() {
       return (
         mageInfo.mp > magiportReserveMp(mageInfo) &&
         Date.now() - mageInfo.at < 15_000 &&
-        distance(mageInfo, getFarm()) < 300
+        (distance(mageInfo, getFarm()) < 300 || isGrinchFightOn())
       );
     }, 10_000);
 
