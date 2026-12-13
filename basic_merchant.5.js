@@ -494,12 +494,7 @@ async function merchantRoute() {
 
   if (canGather && !is_on_cooldown("mining")) await goMining();
   else if (canGather && !is_on_cooldown("fishing")) await goFishing();
-  else if (
-    !hasEventToJoin &&
-    !isGathering() &&
-    !isOnDuty()
-  )
-    await moveHome();
+  else if (!hasEventToJoin && !isGathering() && !isOnDuty()) await moveHome();
 
   // Room of its own clears the jam, so a tight bank cannot strand exchanging
   if (invJammed && !isInvFull(6)) invJammed = false;
@@ -586,9 +581,7 @@ function isOnDuty(owner) {
 
 /** @returns {boolean} whether a lure, an ent drag or a cavalry run holds the duty */
 function isLuring() {
-  return (
-    isOnDuty(DUTY.LURE) || isOnDuty(DUTY.DRAG) || isOnDuty(DUTY.CAVALRY)
-  );
+  return isOnDuty(DUTY.LURE) || isOnDuty(DUTY.DRAG) || isOnDuty(DUTY.CAVALRY);
 }
 
 /**
@@ -708,12 +701,13 @@ const ITEM_NEEDED = [
   { name: "pinkie" },
   { name: "ololipop" },
   { name: "jacko" },
-  { name: "gcape" },
   { name: "carrot" },
   { name: "brownenvelope" },
   { name: "harbringer" },
   // { name: "throwingstars", maxLevel: 0 },
   { name: "angelwings" },
+  { name: "gcape" },
+  { name: "jinglebell" },
   // { name: "smoke" },
   // { name: "gphelmet" },
   { name: "vitring", maxLevel: 3 },
