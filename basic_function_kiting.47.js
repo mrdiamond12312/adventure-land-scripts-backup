@@ -573,8 +573,8 @@ function getHoldSpot() {
   return { map, x, y, mtypes: mobs };
 }
 
-// Tanker holding a farmed mob near the default spot orbits the spot itself rather
-// than the (moving) mob; far from the spot, it instead walks the mob home, with a
+// Tanker holding a farmed mob orbits the spot itself while the mob is near it or the
+// tanker still stands on it; pulled off the spot, it walks the mob home, with a
 // lead distance that widens the faster the mob outpaces the tanker's own speed.
 function getFarmMobOrbit(target) {
   const holdSpot = getHoldSpot();
@@ -585,12 +585,16 @@ function getFarmMobOrbit(target) {
     target.type === "monster" &&
     target.target === character.name &&
     holdSpot.mtypes.includes(target.mtype);
-  const isNearDefaultSpot =
-    (isTankerHoldingFarmMob ||
-      (isAssignedAsTanker() &&
-        character.ctype === "priest" &&
-        character.map === holdSpot.map)) &&
+  const isPriestTanker =
+    isAssignedAsTanker() &&
+    character.ctype === "priest" &&
+    character.map === holdSpot.map;
+  const isMobAtSpot =
     distance(target, holdSpot) <= character.range + character.xrange;
+  const isNearDefaultSpot =
+    (isTankerHoldingFarmMob &&
+      (isMobAtSpot || distance(character, holdSpot) <= FARM_SPOT_SLACK)) ||
+    (isPriestTanker && isMobAtSpot);
   const orbitCenter = isNearDefaultSpot ? holdSpot : target;
   const speedRate =
     isTankerHoldingFarmMob && !isNearDefaultSpot
