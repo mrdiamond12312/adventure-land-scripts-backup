@@ -501,23 +501,30 @@ function isWeakMob(mob, multiplier = 1) {
 
 const EQUIP_IGNORE_MOBS = ["nerfedmummy"];
 
-/** @returns {boolean} whether a mob about to die on us has its own drop table to luck */
 /** @returns {boolean} near its drop roll: close to death, or a rescue mob close to full hp */
 function isNearPayout(mob) {
   const left = isRescueMob(mob) ? mob.max_hp - mob.hp : mob.hp;
   return left <= Math.min(mob.max_hp * 0.15, 300000);
 }
 
+/** @returns {boolean} whether a mob about to die on us has its own drop table to luck; a co-op boss's adds don't count beside it */
 function shouldWearLuckGear() {
-  return Object.values(parent.entities).some(
+  const mobs = Object.values(parent.entities).filter(
+    (mob) => mob.type === "monster" && !mob.rip && !mob.dead && mob.hp > 0,
+  );
+  const bossAdds = new Set(
+    mobs
+      .filter((mob) => mob.cooperative)
+      .flatMap((boss) => G.monsters[boss.mtype]?.spawns ?? [])
+      .map(([, mtype]) => mtype),
+  );
+
+  return mobs.some(
     (mob) =>
-      mob.type === "monster" &&
       !EQUIP_IGNORE_MOBS.includes(mob.mtype) &&
       !!G.drops?.monsters?.[mob.mtype] &&
-      !mob.rip &&
-      !mob.dead &&
-      mob.hp > 0 &&
-      (mob.target === character.name || mob.cooperative) &&
+      (mob.cooperative ||
+        (mob.target === character.name && !bossAdds.has(mob.mtype))) &&
       (isNearPayout(mob) ||
         mob.max_hp < calculateDamage(character, mob, false) * 2),
   );
@@ -2481,8 +2488,10 @@ function getLowestMana() {
 }
 
 // Utilities
+/** @returns {number} damage per second, player crits left out; a 1hp target loses 1 per hit */
 function calculateDamage(fromEntity, toEntity, recursion = true) {
   if (!fromEntity) return 0;
+  if (toEntity?.["1hp"]) return fromEntity.frequency;
 
   switch (fromEntity.damage_type) {
     case "magical": {

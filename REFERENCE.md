@@ -6662,9 +6662,22 @@ second — the drop in `avgDmgTaken` over the worn gear, plus lifesteal (hit dam
 the server also draws from splash hits) capped at what he loses. Not on a `1hp` target (2026-12-01):
 its dps is hits per second (~2–3), so a few hp/s of armor beat rapier's +60 frequency and he wore
 the basher on snowman. Pins: luck/xp over everything but
-the weapons, `xmace` on `STUN_FOCUS_LIST`, `paleclaw` while a cleave lands. The cleave swap is
+the mainhand, `xmace` in whichever hand scores best on `STUN_FOCUS_LIST` (the server sums `stun`
+over every slot), `paleclaw` while a cleave lands. The cleave swap is
 unchanged. Dropped: the blaster set, the weak-mob luck set, the crypt-tank pieces, snring/vattire.
 Not modelled: mp (attacks cost him little), cleave and stomp in the dps.
+
+**A `1hp` target takes `frequency` dps in `calculateDamage` (2026-12-17).** It used to return the
+plain dps, so `shouldWearLuckGear` read a full-hp snowman (1200 hp) as dying within 2 seconds and
+kept luck gear on all fight. For the warrior that pinned `mshield` in the offhand, which rules out
+every two-hander, so he swung fireblade + mshield instead of rapier. Luck gear now waits for
+`isNearPayout` (15% hp).
+
+**Adds don't turn luck gear on beside a co-op boss (2026-12-17).** A crabx (4200 hp) targeting us
+always read as about to die, and crabxx spawns one a second, so luck gear and `mshield` stayed on
+all fight. `shouldWearLuckGear` skips the types in a visible `cooperative` mob's `G` `spawns`; other
+mobs still count, so a grinch walking by doesn't cost the farm its luck. `crabx` is not in
+`EQUIP_IGNORE_MOBS` because it is also farmed.
 
 ## A bank pack's array ends at its last item; banking strips `v` and `m` (2026-12-01)
 

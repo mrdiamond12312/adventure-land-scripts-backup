@@ -4,6 +4,7 @@
 const CLEAVE_ONE_HIT_MULTIPLIER = 0.1;
 
 const STUN_FOCUS_LIST = ["crabxx"];
+const STUN_WEAPON = "xmace";
 
 const WARRIOR_GEAR = {
   swapMinGain: 0.02,
@@ -102,15 +103,17 @@ function warriorFightModel(projected, picks, target, worn, context) {
   return { dps: hitDps + burnDps, hitDps, explosion };
 }
 
-/** @returns {{gear: Object, picks: Object}|undefined} best weapon pair, a two-hander with an empty offhand */
-function pickWarriorWeapons(score, fixed, incumbents) {
+/**
+ * @param {string} [heldWeapon] - weapon one of the hands must hold, when owned
+ * @returns {{gear: Object, picks: Object}|undefined} best weapon pair, a two-hander with an empty offhand
+ */
+function pickWarriorWeapons(score, fixed, incumbents, heldWeapon) {
   const copies = getGearCopies(WARRIOR_GEAR.weaponSlots);
   const names = Object.keys(copies).filter(
     (name) => !WARRIOR_GEAR.skippedWeapons.includes(name),
   );
-  const mainNames = fixed.mainhand
-    ? [fixed.mainhand]
-    : names.filter((name) => fitsMainhand(copies[name][0]));
+  const mustHold = heldWeapon in copies ? heldWeapon : undefined;
+  const mainNames = names.filter((name) => fitsMainhand(copies[name][0]));
   const offNames = fixed.offhand
     ? [fixed.offhand]
     : [
@@ -125,6 +128,7 @@ function pickWarriorWeapons(score, fixed, incumbents) {
     const doublehand = classWeaponModifier(mainhand).doublehand;
     if (doublehand && fixed.offhand) continue;
     for (const offName of doublehand ? [undefined] : offNames) {
+      if (mustHold && mainName !== mustHold && offName !== mustHold) continue;
       const offhand =
         offName === undefined
           ? {}
@@ -140,7 +144,12 @@ function pickWarriorWeapons(score, fixed, incumbents) {
   }
   // no one-hand mainhand fits the luck offhand: score the pair freely
   if (!pairs.length && fixed.offhand)
-    return pickWarriorWeapons(score, { ...fixed, offhand: undefined }, incumbents);
+    return pickWarriorWeapons(
+      score,
+      { ...fixed, offhand: undefined },
+      incumbents,
+      heldWeapon,
+    );
   if (!pairs.length) return undefined;
 
   pairs.sort((lhs, rhs) => lhs.score - rhs.score);
@@ -173,9 +182,10 @@ function publishLifestealHps(target, worn, context) {
  * saved counts like damage dealt: what the defenses block over the worn gear, and the
  * lifesteal that refills what he loses.
  * @param {Object<string, string>} fixed - slot → item kept out of the scoring
+ * @param {string} [heldWeapon] - weapon one of the hands must hold
  * @returns {Object<string, string>} slot → item
  */
-function pickWarriorGear(target, fixed) {
+function pickWarriorGear(target, fixed, heldWeapon) {
   const worn = getWornGearInfos();
   const clusters = new Map();
   const wakes = new Map();
@@ -231,7 +241,7 @@ function pickWarriorGear(target, fixed) {
     ),
     ...warriorGearState.picks,
   };
-  const weapons = pickWarriorWeapons(score, fixed, incumbents);
+  const weapons = pickWarriorWeapons(score, fixed, incumbents, heldWeapon);
   if (weapons && weapons.gear.offhand !== fixed.offhand) delete fixed.offhand;
   const rest = pickGearByScore(
     getGearSlots(WARRIOR_GEAR.weaponSlot).filter((slot) => !(slot in fixed)),
@@ -246,7 +256,7 @@ function pickWarriorGear(target, fixed) {
   return { ...gear, ...fixed };
 }
 
-/** Scored gear; luck/xp gear on top but the mainhand; xmace on stun bosses, paleclaw while a cleave lands */
+/** Scored gear; luck/xp gear on top but the mainhand; xmace in either hand on stun bosses, paleclaw while a cleave lands */
 function calculateWarriorItems() {
   const target = get_target();
   const lucky = shouldWearLuckGear();
@@ -266,10 +276,9 @@ function calculateWarriorItems() {
       ...(paleclaw && { amulet: "paleclaw" }),
     };
     delete fixed.mainhand;
-    if (stun) fixed.mainhand = "xmace";
 
     return target?.type === "monster"
-      ? pickWarriorGear(target, fixed)
+      ? pickWarriorGear(target, fixed, stun ? STUN_WEAPON : undefined)
       : { ...warriorGearState.picks, ...fixed };
   });
   warriorGearState.cached = { key, at: now, gear };
