@@ -4035,8 +4035,7 @@ The grinch route (2026-12-03) has a moving spot (`getSpot: getGrinchKaneSpot`; r
 is within `KANE_SPAWN_RANGE` (200) of him. A spawn whose point would land outside its own rectangle
 doesn't count. The point nearest Kane wins. The kite around it then stays in his 320px luck aura
 without parking on him. It exists while Kane is known on main (in sight or a fresh sighting) and
-we are on `main` or `cave`, or more than 3 strangers' rogues are in view on any map
-(`GRINCH_KANE_DRAG`). If no spawn reaches, there is no spot.
+we are on `main` (2026-12-17: no off-map carry). If no spawn reaches, there is no spot.
 
 Every drag, the grinch's included, is the priest's. Each character runs `assignRoles` on its own
 view, so its drag branch also triggers on `getDragBossOnAlly`, not just on our own target.

@@ -197,34 +197,12 @@ const BOSS_DRAG_ROUTES = {
 /** How far the drag spot may be from Kane for the kite around it to stay in his 320px luck aura */
 const KANE_SPAWN_RANGE = 200;
 
-const GRINCH_KANE_DRAG = {
-  maps: ["main", "cave"],
-  /** Strangers' rogues in view past which the grinch is carried off to Kane from any map */
-  maxStrangerRogues: 3,
-};
-
-function countStrangerRogues() {
-  return Object.values(parent.entities).filter(
-    (entity) =>
-      entity.type === "character" &&
-      entity.ctype === "rogue" &&
-      !entity.npc &&
-      !isOwnedCharacter(entity.name) &&
-      !parent.party_list?.includes(entity.name),
-  ).length;
-}
-
 /**
- * Leaving the map ports the grinch after his target, so off main the drag walks him out to Kane.
  * @returns {Object|undefined} a point inside a main spawn, as near its center as KANE_SPAWN_RANGE
  *   from Kane allows; the one nearest Kane, else Kane himself
  */
 function getGrinchKaneSpot() {
-  if (
-    !GRINCH_KANE_DRAG.maps.includes(character.map) &&
-    countStrangerRogues() <= GRINCH_KANE_DRAG.maxStrangerRogues
-  )
-    return;
+  if (character.map !== "main") return;
   const kane = getRoamingNpcSpot("$Kane");
   if (kane?.map !== "main") return;
 
@@ -393,6 +371,11 @@ async function dragToSpot(target, spot, boss) {
         useTautPath: true,
         smartmoveDebug: true,
         stopWatcher: isTrailing,
+        // A door shortcut (main → mtunnel → main) ports the boss unreliably
+        avoidMaps: [
+          ...DEFAULT_AVOID_MAPS,
+          ...Object.keys(G.maps).filter((map) => map !== startMap && map !== spot.map),
+        ],
       }).catch((e) => console.warn(e));
     } finally {
       smartmoveDebug = false;
