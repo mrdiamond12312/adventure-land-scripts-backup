@@ -1957,12 +1957,21 @@ function impactSwapRoom() {
  * @param {Function} [options.restore] - re-equips the real gear after the hold; defaults to what the slots held
  * @param {number} [options.holdLimitMs] - latest swap back, from now; defaults to what still clears the penalty before the next attack
  * @param {number} [options.cycleMs] - the shot's cooldown
+ * @param {number} [options.etaMs] - when the last hit held for lands; defaults to the target's
+ * @param {string[]} [options.ownedSlots] - slots the caller is swapping itself, not busy to this swap
  * @returns {Promise|undefined} the swap promise, or undefined if not swapping
  */
 function swapUntilImpact(
   targetToAttack,
   equips,
-  { freeSlot, restore, holdLimitMs, cycleMs = 1000 / character.frequency } = {},
+  {
+    freeSlot,
+    restore,
+    holdLimitMs,
+    cycleMs = 1000 / character.frequency,
+    etaMs = projectileEtaMs(targetToAttack),
+    ownedSlots = [],
+  } = {},
 ) {
   // Luck, xp and gold are read at the kill, which is the impact
   const swappedSlots = [...equips.map(({ slot }) => slot), freeSlot].filter(
@@ -1970,7 +1979,7 @@ function swapUntilImpact(
   );
   if (
     swappedSlots.some((slot) => hasKillBonus(getServerSlot(slot))) ||
-    isAnySlotBusy(swappedSlots)
+    isAnySlotBusy(swappedSlots.filter((slot) => !ownedSlots.includes(slot)))
   )
     return;
 
@@ -1980,7 +1989,6 @@ function swapUntilImpact(
 
   // One-way trip for an equip to take effect server-side
   const equipLatencyMs = character.ping / 2;
-  const etaMs = projectileEtaMs(targetToAttack);
 
   if (etaMs <= equipLatencyMs) return;
 
@@ -2172,7 +2180,7 @@ function impactPiercingValue(targets, gain) {
  */
 function getImpactSwapIns(
   targets,
-  { rolls, canMoveWeapons, procs, piercing, swapWeapons },
+  { rolls, canMoveWeapons, procs, piercing, swapWeapons, ownedSlots = [] },
 ) {
   const [, pierce] = mitigationStats(damageTypeOf(character));
   const classData = G.classes[character.ctype];
@@ -2240,7 +2248,7 @@ function getImpactSwapIns(
     for (const slot of slotsFor(info)) {
       if (
         (!canMoveWeapons && slot === "offhand") ||
-        isAnySlotBusy([slot]) ||
+        (isAnySlotBusy([slot]) && !ownedSlots.includes(slot)) ||
         hasKillBonus(getServerSlot(slot))
       )
         continue;
@@ -2274,6 +2282,10 @@ function getImpactSwapIns(
  * @param {boolean} [options.mustLand] - skip a hit landing after the hold
  * @param {boolean} [options.isEnergizing] - self-energize sent with this shot
  * @param {Function} [options.restore] - re-equips the real gear after the hold; defaults to what the slots held
+ * @param {string[]} [options.ownedSlots] - slots the caller is swapping itself this shot, not busy to the swap
+ * @param {number} [options.penaltySentMs] - penalty_cd the caller already sent this shot
+ * @param {string[]} [options.restoreSlots] - slots the restore re-equips whether or not they swap
+ * @param {(mob: Object) => number} [options.etaOf] - ms until the hit on a target lands
  * @returns {Promise|undefined} the swap, if any
  */
 function maybeImpactSwap(
@@ -2289,6 +2301,10 @@ function maybeImpactSwap(
     mustLand = false,
     isEnergizing = false,
     restore,
+    ownedSlots = [],
+    penaltySentMs = 0,
+    restoreSlots = [],
+    etaOf = projectileEtaMs,
   } = {},
 ) {
   const shotTargets = [targets].flat().filter(Boolean);
@@ -2302,6 +2318,7 @@ function maybeImpactSwap(
       swapWeapons,
       procs,
       piercing,
+      ownedSlots,
     }),
   );
   if (!swapIns.length) return;
@@ -2310,16 +2327,17 @@ function maybeImpactSwap(
   swapIns.sort((lhs, rhs) => isPreferred(rhs) - isPreferred(lhs));
 
   // 0 until the shot's reply re-bases it
-  const cycleMs = isEnergizing
-    ? shotCycleMs(true)
-    : ms_to_next_skill("attack") || shotCycleMs();
+  const cycleMs =
+    (isEnergizing
+      ? shotCycleMs(true)
+      : ms_to_next_skill("attack") || shotCycleMs()) - penaltySentMs;
   const reservedSlots = getWantedGear
     ? Math.ceil(countWaitingGear(getWantedGear()) / 2)
     : 0;
   const farthest = shotTargets.reduce((best, mob) =>
-    projectileEtaMs(mob) > projectileEtaMs(best) ? mob : best,
+    etaOf(mob) > etaOf(best) ? mob : best,
   );
-  const etaMs = projectileEtaMs(farthest);
+  const etaMs = etaOf(farthest);
   // reserved gear goes out only once the restore's reply is back: one more round trip
   const holdLimitFor = (slots) =>
     cycleMs -
@@ -2329,7 +2347,7 @@ function maybeImpactSwap(
   const heldOffhand = getServerSlot("offhand");
   const canFreeOffhand =
     !!heldOffhand &&
-    !isAnySlotBusy(["offhand"]) &&
+    (!isAnySlotBusy(["offhand"]) || ownedSlots.includes("offhand")) &&
     !hasKillBonus(heldOffhand) &&
     character.items.some((_, num) => !getServerItem(num));
 
@@ -2350,7 +2368,11 @@ function maybeImpactSwap(
     if (mustFreeOffhand && !canFreeOffhand) continue;
 
     const slots = equips.length + 1;
-    const freed = freeSlot || mustFreeOffhand ? 1 : 0;
+    const swapped = [...equips, swapIn].map(({ slot }) => slot);
+    // the restore's slots that swap nothing still cost an equip
+    const freed =
+      (freeSlot || mustFreeOffhand ? 1 : 0) +
+      restoreSlots.filter((slot) => !swapped.includes(slot)).length;
     if (
       !impactSwapFits(slots, freed, cycleMs) ||
       // with gear waiting, a swap that can't hold to the landing only spends its budget
@@ -2363,6 +2385,10 @@ function maybeImpactSwap(
   }
   if (!equips.length) return;
 
+  const swapped = equips.map(({ slot }) => slot);
+  const restoredOnly = restoreSlots.filter(
+    (slot) => !swapped.includes(slot),
+  ).length;
   return swapUntilImpact(
     farthest,
     equips.map(({ num, slot }) => ({ num, slot })),
@@ -2370,7 +2396,11 @@ function maybeImpactSwap(
       freeSlot,
       restore,
       cycleMs,
-      holdLimitMs: holdLimitFor(equips.length + (freeSlot ? 1 : 0)),
+      etaMs,
+      ownedSlots,
+      holdLimitMs: holdLimitFor(
+        equips.length + (freeSlot ? 1 : 0) + restoredOnly,
+      ),
     },
   );
 }

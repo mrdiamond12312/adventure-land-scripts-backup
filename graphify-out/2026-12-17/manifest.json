@@ -378,9 +378,9 @@
     "semantic_hash": "5a53cb511171135d5538814730a1ff02"
   },
   "warrior_strat.39.js": {
-    "mtime": 1797520424.2366588,
-    "seen": 1797520432.0693266,
-    "ast_hash": "7e1919fa08158b586c1e60f1f2c974a1",
+    "mtime": 1797521086.7857635,
+    "seen": 1797521099.9247158,
+    "ast_hash": "f7b9a969c859496c0df5f5c1a8f8083c",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "REFERENCE.md": {
-    "mtime": 1797520425.2562325,
-    "seen": 1797520432.0693266,
-    "ast_hash": "229e79122763acfe699b6291e747c529",
+    "mtime": 1797521093.7814443,
+    "seen": 1797521099.9247158,
+    "ast_hash": "9fe1af1e8e8d78b247f5dd70173a706c",
     "semantic_hash": ""
   }
 }

@@ -1612,7 +1612,22 @@ equips). It used to start at the cooldown alone (2026-12-17): after mp refilled 
 cooldown was long over, so the swap ran on every attack and its `penalty_cd` kept cleave out at
 full mp.
 
-**Room in the cycle decides both (`hasCleaveRoom`, 2026-11-01).** Rule: `cycle − 1.5 × ping −
+**Cleave rides the attack (`castBoundCleave`, 2026-12-17, untested in-game).** Replaces
+`hasCleaveRoom` below. With a shot pending off a trip (`isCleaveBound`), `getWarriorCast` sends the
+attack, then the cleave weapon swap, `cleave`, and an impact swap, all in that order. The server
+fixes damage and on-hit conditions when a shot fires but rolls sugarrush and frenzy when it lands
+(`server.js` ~4253), so a candycane or paleclaw put on after the cast rolls on the attack's hit and
+on every cleave hit still in flight. All cleave weapons fly at 320, so a 160px hit lands ~500ms
+after the cast. The hold only waits for hits that land before the restore must go out, and `rolls`
+counts only those. Cleave only swings when the weapon swap and the full restore (mainhand,
+offhand) clear before the next attack, alone or bound: no budget, no cleave, so the offhand is
+never left off. `cleaveLoop` stands aside while a cleave is bound, like the rogue's `quickstab`
+loop. `maybeImpactSwap` takes `ownedSlots` (the cleave's own in-flight slots, not busy to it),
+`penaltySentMs` (the axe equip), `restoreSlots` (restored either way, counted once, not as
+waiting gear) and `etaOf` (the axe's projectile for cleave hits). The bound path skips
+`mpxamulet`.
+
+**Room in the cycle decides both (`hasCleaveRoom`, 2026-11-01, replaced above).** Rule: `cycle − 1.5 × ping −
 360 ≥ 240`. The client learns its next attack time a ping after it attacks, so the most free time
 cleave can see is `cycle − ping`. The 3-equip bar needs `360 + ping/2` of it, and what's left over
 is the room. With room, a pull cleave waits for the 3-equip bar (`planCleave`), so the weapons

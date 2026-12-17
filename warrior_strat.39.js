@@ -325,31 +325,71 @@ function warriorAoeMpFloor() {
   return G.skills["cleave"].mp + 400 + surgeMpReserve();
 }
 
-/** Free time a cycle must leave past the 3-equip bar for cleave to wait for it */
-const CLEAVE_ROOM_MIN_MS = 240;
+/** @returns {string[]} slots cleave's restore re-equips: the mainhand the weapon displaced, the offhand it freed */
+function getCleaveRestoreSlots(cleaveWeapon) {
+  return [
+    cleaveWeapon.num >= 0 && "mainhand",
+    getServerSlot("offhand") && "offhand",
+  ].filter(Boolean);
+}
 
-/** @returns {boolean} whether a cycle leaves cleave room to put the weapons back before the next attack */
-function hasCleaveRoom() {
+/** @returns {number} equips a cleave sends: the weapon in, then every slot it restores */
+function countCleaveEquips(cleaveWeapon) {
   return (
-    1000 / character.frequency - 1.5 * character.ping - 3 * EQUIP_PENALTY_MS >=
-    CLEAVE_ROOM_MIN_MS
+    (cleaveWeapon.num >= 0 ? 1 : 0) + getCleaveRestoreSlots(cleaveWeapon).length
   );
 }
 
 /**
- * Every check cleave makes before it swings, its cooldown and in-flight locks aside.
+ * Every check cleave makes before it swings, its cooldown and in-flight locks aside;
+ * the swap and the full restore must clear before the next attack.
  * @param {string} strategyName - "pull" or "normal"
  * @returns {Object|undefined} the cleave weapon, when cleave would swing now
  */
 function planCleave(strategyName) {
-  const swapSlots = strategyName === "pull" && hasCleaveRoom() ? 3 : 2;
+  if (character.s.penalty_cd || character.cc >= 100) return;
+  const cleaveWeapon = getSafeCleaveWeapon(strategyName);
+  return cleaveWeapon && canAffordSwap(countCleaveEquips(cleaveWeapon))
+    ? cleaveWeapon
+    : undefined;
+}
+
+/** @returns {boolean} whether cleave rides the next attack (castBoundCleave) instead of swinging alone */
+function isCleaveBound() {
+  return !isOnTrip() && isShotPending();
+}
+
+/**
+ * The cleave to send right behind the attack going out now, when the swap and the
+ * full restore clear before the next one.
+ * @returns {{weapon: Object, restoreSlots: string[], sentPenaltyMs: number}|undefined}
+ */
+function planBoundCleave() {
   if (
-    !canAffordSwap(swapSlots) ||
-    character.s.penalty_cd ||
+    ms_to_next_skill("cleave") > 0 ||
+    isCleaving ||
+    getEquipLeases().length > 0 ||
+    isAnySlotBusy(CLEAVE_SLOTS) ||
     character.cc >= 100
   )
     return;
-  return getSafeCleaveWeapon(strategyName);
+
+  const weapon = getSafeCleaveWeapon(
+    currentStrategy === usePullStrategies ? "pull" : "normal",
+  );
+  if (!weapon || (weapon.num >= 0 && !canWieldTwoHanded())) return;
+
+  const pendingPenaltyMs =
+    (character.s.penalty_cd?.ms ?? 0) + unansweredPenaltyMs;
+  const budgetMs =
+    shotCycleMs() - pendingPenaltyMs - Math.min(character.ping / 2, 100);
+  if (countCleaveEquips(weapon) * EQUIP_PENALTY_MS > budgetMs) return;
+
+  return {
+    weapon,
+    restoreSlots: getCleaveRestoreSlots(weapon),
+    sentPenaltyMs: weapon.num >= 0 ? EQUIP_PENALTY_MS : 0,
+  };
 }
 
 /**
@@ -466,7 +506,9 @@ function mobsLeftAfterCleave(mobs) {
     mobs.length > 0 &&
     character.ctype === "warrior" &&
     ms_to_next_skill("cleave") < character.ping &&
-    !!planCleave(currentStrategy === usePullStrategies ? "pull" : "normal");
+    (isCleaveBound()
+      ? !!planBoundCleave()
+      : !!planCleave(currentStrategy === usePullStrategies ? "pull" : "normal"));
   if (!isCleaveSwinging) return mobs;
 
   const cleaveRange = G.skills["cleave"].range;
@@ -545,6 +587,7 @@ const CLEAVE_LEASE_MS = 2500;
 let isCleaving = false;
 async function warriorCleave(strategyName) {
   if (
+    isCleaveBound() ||
     is_on_cooldown("cleave") ||
     isCleaving ||
     getEquipLeases().length > 0 ||
@@ -591,6 +634,79 @@ async function warriorCleave(strategyName) {
     dropEquipLease(CLEAVE_LEASE);
     // equipBatch bails while penalty_cd is up, so retry the restore at the
     // earliest moment it can actually equip
+    setTimeout(
+      () => equipBatch(calculateWarriorItems()),
+      character.s.penalty_cd?.ms ?? 0,
+    );
+  });
+}
+
+/**
+ * Cleave sent right behind the attack: the weapon swap, the cast, then the impact
+ * swap held until the attack's hit and every cleave hit it can wait for land.
+ * @param {Object} attackTarget
+ * @param {{weapon: Object, restoreSlots: string[], sentPenaltyMs: number}} plan - from planBoundCleave
+ * @returns {Promise}
+ */
+function castBoundCleave(attackTarget, { weapon, restoreSlots, sentPenaltyMs }) {
+  takeEquipLease(
+    CLEAVE_LEASE,
+    CLEAVE_SLOTS,
+    CLEAVE_LEASE_MS,
+    restoreSlots.length * EQUIP_PENALTY_MS,
+  );
+
+  const restoreItems = calculateWarriorItems();
+  const attackWeapon = item_info(getServerSlot("mainhand"));
+  const etaOf = (mob) =>
+    projectileEtaMs(mob, mob === attackTarget ? attackWeapon : weapon.info);
+
+  const cleaveSwap = [
+    getServerSlot("offhand") ? sendUnequip("offhand") : undefined,
+    weapon.num >= 0
+      ? sendEquips([{ num: weapon.num, slot: "mainhand" }])
+      : undefined,
+  ];
+  const cleaveCast = withTimeout(use_skill("cleave"), 2500);
+
+  // shortcut: limit assumes one swap-in outside the restore's slots; a mainhand-only swap could wait ~120ms longer
+  const holdLimitMs =
+    shotCycleMs() -
+    sentPenaltyMs -
+    character.ping -
+    (restoreSlots.length + 1) * EQUIP_PENALTY_MS;
+  const cleaveMobs = Object.values(parent.entities).filter(
+    (mob) =>
+      mob.type === "monster" &&
+      mob !== attackTarget &&
+      distance(mob, character) < G.skills.cleave.range &&
+      etaOf(mob) < holdLimitMs,
+  );
+
+  const restore = () =>
+    equipBatch(
+      { ...restoreItems },
+      { preventPenaltizeNextAttack: false, preventKeySnatch: false },
+    );
+  const impactSwap = maybeImpactSwap([attackTarget, ...cleaveMobs], {
+    swapWeapons: ["candycanesword"],
+    prefer: ["frenzy"],
+    mustLand: true,
+    ownedSlots: CLEAVE_SLOTS,
+    penaltySentMs: sentPenaltyMs,
+    restoreSlots,
+    etaOf,
+    restore,
+  });
+  isCleaving = true;
+
+  return Promise.allSettled([
+    ...cleaveSwap,
+    cleaveCast,
+    impactSwap ?? restore(),
+  ]).finally(() => {
+    isCleaving = false;
+    dropEquipLease(CLEAVE_LEASE);
     setTimeout(
       () => equipBatch(calculateWarriorItems()),
       character.s.penalty_cd?.ms ?? 0,

@@ -159,12 +159,17 @@ function getWarriorCast() {
   const { attackTarget } = planFight(fightTarget);
   if (!attackTarget || attackTarget.dead || !shouldAttack(attackTarget)) return;
 
+  const boundCleave = planBoundCleave();
+
+  // The attack goes out first; a bound cleave's swaps land behind it
   return () =>
     Promise.allSettled(
       [
         castOnAttackCooldown("attack", attackTarget),
+        boundCleave && castBoundCleave(attackTarget, boundCleave),
         // Cleave rolls the procs on every mob it hits, so the swap never holds it up
-        !isCleaveDue() &&
+        !boundCleave &&
+          !isCleaveDue() &&
           maybeImpactSwap(attackTarget, {
             weaponsFrom: IMPACT_SWAP_WEAPON_ALLOW_LIST,
             // vhammer + ololipop: paleclaw only
