@@ -478,20 +478,33 @@ function mobsLeftAfterCleave(mobs) {
   );
 }
 
+/** Since when cleave has been due and safe, 0 while it is not */
+let cleaveSafeSince = 0;
+
 /** @returns {boolean} whether cleave is able to swing before the next attack */
 function isCleaveDue() {
   const attackCycleMs = 1000 / character.frequency;
-
-  // Ready a whole attack cycle without swinging: something else is holding it
-  const readySinceMs = Date.now() - (parent.next_skill.cleave?.getTime() ?? 0);
-  if (readySinceMs > attackCycleMs) return false;
-
-  return (
+  const isSafe =
     ms_to_next_skill("cleave") < attackCycleMs &&
     !!getSafeCleaveWeapon(
       currentStrategy === usePullStrategies ? "pull" : "normal",
-    )
+    );
+  if (!isSafe) {
+    cleaveSafeSince = 0;
+    return false;
+  }
+  cleaveSafeSince ||= Date.now();
+
+  // Ready and safe for a cycle plus an impact swap's tail without swinging: something else is holding it
+  const heldSince = Math.max(
+    cleaveSafeSince,
+    parent.next_skill.cleave?.getTime() ?? 0,
   );
+  const swapTailMs =
+    projectileEtaMs(get_targeted_monster()) +
+    character.ping +
+    2 * EQUIP_PENALTY_MS;
+  return Date.now() - heldSince <= attackCycleMs + swapTailMs;
 }
 
 /** Until then the amulet slot keeps the paleclaw for cleave's hits in flight */

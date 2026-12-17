@@ -1606,6 +1606,12 @@ swing. It asks `getSafeCleaveWeapon`, which is `planCleave` without its timing c
 disturbs. A cleave that is ready but refused for safety, mp or mobs no longer keeps the paleclaw
 swap off.
 
+The give-up clock ("held a cycle without swinging") starts when cleave is both off cooldown and
+safe (`cleaveSafeSince`), and allows a cycle plus one impact swap's tail (projectile ETA + ping + 2
+equips). It used to start at the cooldown alone (2026-12-17): after mp refilled past the floor the
+cooldown was long over, so the swap ran on every attack and its `penalty_cd` kept cleave out at
+full mp.
+
 **Room in the cycle decides both (`hasCleaveRoom`, 2026-11-01).** Rule: `cycle − 1.5 × ping −
 360 ≥ 240`. The client learns its next attack time a ping after it attacks, so the most free time
 cleave can see is `cycle − ping`. The 3-equip bar needs `360 + ping/2` of it, and what's left over
@@ -6679,12 +6685,6 @@ all fight. `shouldWearLuckGear` skips the types in a visible `cooperative` mob's
 mobs still count, so a grinch walking by doesn't cost the farm its luck. `crabx` is not in
 `EQUIP_IGNORE_MOBS` because it is also farmed.
 
-## A bank pack's array ends at its last item; banking strips `v` and `m` (2026-12-01)
-
-A newly opened pack is created as `[]` and grows only as far as its last item, so `items24` came
-back with 4 entries and its 38 free slots counted as none: `bank_u` looked full and a marked
-`gem1` stayed in the bag. `forEachBankSlot` walks `BANK_PACK_SIZE` (42, the server's `str` bound)
-and treats the missing tail as empty. The server's bank `swap` also deletes `v` (pvp mark) and `m`
 **On a co-op boss the warrior's luck comes from the boss's payout zone only (2026-12-17).**
 Snowman's arctic bees (1600 hp, aggro) are map mobs, not `G` `spawns`, so the add filter missed
 them and any bee on the warrior pinned luck + `mshield` at full snowman hp, ruling out rapier.
@@ -6692,6 +6692,12 @@ them and any bee on the warrior pinned luck + `mshield` at full snowman hp, ruli
 `target.cooperative`: dps gear until 15%, the full luck set after. Other classes keep the shared
 rule; their luck gear costs nothing on a boss.
 
+## A bank pack's array ends at its last item; banking strips `v` and `m` (2026-12-01)
+
+A newly opened pack is created as `[]` and grows only as far as its last item, so `items24` came
+back with 4 entries and its 38 free slots counted as none: `bank_u` looked full and a marked
+`gem1` stayed in the bag. `forEachBankSlot` walks `BANK_PACK_SIZE` (42, the server's `str` bound)
+and treats the missing tail as empty. The server's bank `swap` also deletes `v` (pvp mark) and `m`
 from the copy it stores, so a marked bag stack merges into an existing bank stack
 (`isStackMergeable` no longer checks them).
 
