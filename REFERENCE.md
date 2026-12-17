@@ -6685,6 +6685,13 @@ A newly opened pack is created as `[]` and grows only as far as its last item, s
 back with 4 entries and its 38 free slots counted as none: `bank_u` looked full and a marked
 `gem1` stayed in the bag. `forEachBankSlot` walks `BANK_PACK_SIZE` (42, the server's `str` bound)
 and treats the missing tail as empty. The server's bank `swap` also deletes `v` (pvp mark) and `m`
+**On a co-op boss the warrior's luck comes from the boss's payout zone only (2026-12-17).**
+Snowman's arctic bees (1600 hp, aggro) are map mobs, not `G` `spawns`, so the add filter missed
+them and any bee on the warrior pinned luck + `mshield` at full snowman hp, ruling out rapier.
+`calculateWarriorItems` reads `isNearPayout(target)` instead of `shouldWearLuckGear` while
+`target.cooperative`: dps gear until 15%, the full luck set after. Other classes keep the shared
+rule; their luck gear costs nothing on a boss.
+
 from the copy it stores, so a marked bag stack merges into an existing bank stack
 (`isStackMergeable` no longer checks them).
 

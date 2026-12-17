@@ -259,7 +259,10 @@ function pickWarriorGear(target, fixed, heldWeapon) {
 /** Scored gear; luck/xp gear on top but the mainhand; xmace in either hand on stun bosses, paleclaw while a cleave lands */
 function calculateWarriorItems() {
   const target = get_target();
-  const lucky = shouldWearLuckGear();
+  // on a co-op boss only its payout zone calls for luck: mobs around it would cost dps all fight
+  const lucky = target?.cooperative
+    ? isNearPayout(target)
+    : shouldWearLuckGear();
   const wise = !lucky && shouldWearExpGear();
   const stun = STUN_FOCUS_LIST.includes(target?.mtype);
   const paleclaw = Date.now() < paleclawHoldUntil;

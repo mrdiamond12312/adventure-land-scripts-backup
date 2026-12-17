@@ -859,9 +859,10 @@ function burnRivalRates(target) {
  * @param {Object} target
  * @param {number} procsPerSecond
  * @param {{holdSeconds: number, refreshEverySeconds: number}} rivals
- * @returns {number} burn damage per second his procs earn
+ * @returns {number} burn damage per second his procs earn; none on an immune target, which the server never burns
  */
 function burnProcDps(hit, stats, target, procsPerSecond, rivals) {
+  if (target.immune) return 0;
   const carryOver = (1 - (target.firesistance ?? 0) / 100) / 3;
   const coverage = 1 - Math.exp(-BURN_SECONDS * procsPerSecond);
   const steady = (hit * averageCritFactor(stats)) / (1 - carryOver * coverage);
