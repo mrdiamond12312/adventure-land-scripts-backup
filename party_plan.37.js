@@ -351,13 +351,13 @@ const DYNAMIC_PARTY_PRESETS = {
   icegolem: {
     EUII: () => {
       RANGER = RANGER2;
-      HEALER = RANGER2;
-      return [RANGER2, ROGUE, MAGE];
+      HEALER = PRIEST;
+      return [RANGER2, PRIEST, MAGE];
     },
     EUI: () => {
       RANGER = RANGER1;
-      HEALER = RANGER1;
-      return [RANGER1, ROGUE, MAGE];
+      HEALER = PRIEST;
+      return [RANGER1, PRIEST, MAGE];
     },
     default: () => {
       HEALER = PRIEST;

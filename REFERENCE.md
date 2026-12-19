@@ -5725,8 +5725,9 @@ In the native mover it is the branch the magiport check didn't take. Server fact
 These are the user's rules, set after homes moved (USI for the party, EUI for RANGER1, EUII for
 RANGER2). A ranger joins mostly on its own home realm, where it is not abroad.
 - **franky:** always warrior + priest. The third is the home ranger on EUI/EUII, else the rogue.
-- **icegolem:** always the rogue, and the ranger heals wherever one is in the party. That means
-  the home ranger + rogue + mage on EUI/EUII, and priest + rogue + mage everywhere else. The
+- **icegolem:** always priest + mage, and the priest heals. The third is the home ranger on
+  EUI/EUII, else the rogue. The EU ranger used to heal with the rogue along; the priest took the
+  rogue's slot on 2026-12-20 because the icegolem got too dangerous for a ranger healer. The
   USI/USIV warrior + priest + mage entries are gone.
 - **snowman:** always RANGER1. The EUII → RANGER2 entry is gone.
 - **witch:** warrior + priest + mage, or the home ranger in place of the warrior on EUI/EUII.
