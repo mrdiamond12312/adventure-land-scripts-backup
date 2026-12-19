@@ -386,8 +386,8 @@ function trackedBossTypes() {
 /** @returns {boolean} whether a boss here is already softened enough to stay for */
 function hasSoftenedBossHere() {
   return Object.keys(HOP_BOSSES).some((boss) => {
+    if (!isBossLive(boss)) return false;
     const state = server.status[boss];
-    if (!state) return false;
 
     const engaged =
       state.target || HOP_BOSSES[boss].hoppable === 1 || boss === "pinkgoo";

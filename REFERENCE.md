@@ -361,6 +361,17 @@ pinkgoo, which existed because the API was flaky about them. Reading each realm'
 `server_info` has no such gap. The only remaining earthiverse call is the bank-data *push* in
 merchant_bank.17.js, which is unrelated.
 
+**A frozen `live` entry is a phantom (`isBossLive`, 2026-12-19).** EUII reported the Grinch live at
+(-640, -50), full hp and no target, unchanged for 5 minutes while Rudolph's entry in the same pushes kept
+moving. `bossRace` read it as "grinch at 100%" here and stayed forever. The GitHub server only clears
+`E.grinch` at `monster_c.grinch` 0, and an irregular respawn removes him with `nospawn` (count kept) and
+re-creates him 500ms later, so a failed re-create would freeze it; that cause is a reading, not proven live.
+- The socket owner flags a live entry unchanged for `PHANTOM_BOSS_MS` of `server_info` pushes. A real
+  Grinch rolls for a target every second, so his entry does not sit still that long.
+- The store (`phantomBosses`) keeps the frozen entry's fingerprint, not a timer: every character sees it,
+  it survives hops, and any change to the entry makes him live again.
+- Only `PHANTOM_PRONE_BOSSES`: other bosses can idle untouched at full hp.
+
 Sockets cost eight per holder and every CODE frame is separate, so `shouldOwnRealmSockets` keeps
 them on **the first character `caracALconfig` enables** — deliberately the same set
 basic_function.7.js loads this file for, so the owner always exists and always runs the hop loop.

@@ -136,8 +136,7 @@ async function fightSimpleBoss(types) {
   const hpRatio = (boss) => boss.hp / boss.max_hp;
   const bossToFight = types
     .filter(
-      (type) =>
-        server.status[type]?.live && !G.maps[server.status[type].map]?.safe,
+      (type) => isBossLive(type) && !G.maps[server.status[type].map]?.safe,
     )
     .map((type) => ({ ...server.status[type], type }))
     .sort((lhs, rhs) => hpRatio(lhs) - hpRatio(rhs))[0];

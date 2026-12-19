@@ -549,8 +549,8 @@ const PRESET_FIRST_BOSSES = ["horseman"];
  * @returns {string[]|undefined} the roster `status` calls for on `realm`
  */
 function pickPartyMembers(status = server.status, realm = getCurrentServer()) {
-  const liveEvents = Object.keys(DYNAMIC_PARTY_PRESETS).filter(
-    (name) => status[name]?.live,
+  const liveEvents = Object.keys(DYNAMIC_PARTY_PRESETS).filter((name) =>
+    isBossLive(name, status, realm),
   );
   const isRunHere = (id) =>
     getRunningDungeonId() === id &&

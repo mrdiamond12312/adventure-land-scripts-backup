@@ -2,8 +2,7 @@
 
 /** The gnomes go to the mage at the Grinch too, as fightSimpleBoss skips him on a safe map */
 function isGrinchFightOn() {
-  const grinch = server.status.grinch;
-  return !!grinch?.live && !G.maps[grinch.map]?.safe;
+  return isBossLive("grinch") && !G.maps[server.status.grinch.map]?.safe;
 }
 
 async function lureMechaGnome() {

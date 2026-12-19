@@ -127,6 +127,33 @@ const shouldDeployRogue = () => {
   );
 };
 
+/** localStorage key: realm -> {boss type: fingerprint of its frozen status entry}, written by ServerRealmData */
+const PHANTOM_BOSSES_LS_KEY = "phantomBosses";
+
+/** Bosses never still for long while alive, so a frozen status entry means they are gone */
+const PHANTOM_PRONE_BOSSES = ["grinch"];
+
+/** @param {object} state - a boss' entry in a realm's status @returns {string} */
+function getBossFingerprint({ map, x, y, hp, target }) {
+  return [map, x, y, hp, target].join();
+}
+
+/**
+ * @param {string} type
+ * @param {object} [status] a realm's server.status
+ * @param {string} [realm] e.g. "EUII"
+ * @returns {boolean} whether the status reports the boss live and the entry is not a flagged phantom
+ */
+function isBossLive(type, status = server.status, realm = getCurrentServer()) {
+  const state = status[type];
+  if (!state?.live) return false;
+  return (
+    !PHANTOM_PRONE_BOSSES.includes(type) ||
+    readStore(PHANTOM_BOSSES_LS_KEY)[realm]?.[type] !==
+      getBossFingerprint(state)
+  );
+}
+
 /** Bosses useEventStrategy fights lowest hp fraction first */
 const HP_RANKED_BOSSES = [
   "icegolem",

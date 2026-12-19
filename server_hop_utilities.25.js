@@ -40,6 +40,9 @@ const REALM_INIT_RETRY_MS = 15000;
 /** Past this a realm's cache is stale; server_info pulses every ~24s */
 const REALM_STALE_MS = 90000;
 
+/** A phantom-prone boss' entry unchanged this long across server_info pushes is flagged */
+const PHANTOM_BOSS_MS = 120_000;
+
 /** @returns {boolean} whether this character holds the realm sockets: the first enabled caracAL character, or natively the merchant or a window no plan follows */
 function shouldOwnRealmSockets() {
   if (!parent.caracAL) return isMerchant() || !isPartyPlanFollower();
@@ -62,6 +65,8 @@ class ServerRealmData {
     this.pingSamples = {};
     /** @type {Object<string, number>} 75th percentile of the kept samples per realm, ms, set once REALM_PING_MIN_SAMPLES are in */
     this.pings = {};
+    /** @type {Object<string, {fingerprint: string, since: number}>} "EUII:grinch" -> its entry and when it was first pushed */
+    this.bossEntries = {};
     for (const [key, { samples, at }] of Object.entries(
       readStore(REALM_PINGS_LS_KEY),
     ))
@@ -136,6 +141,7 @@ class ServerRealmData {
     });
     socket.on("server_info", (data) => {
       ping();
+      this._flagPhantomBosses(key, data);
       this._absorb(key, entry, data);
     });
 
@@ -175,6 +181,29 @@ class ServerRealmData {
         target: monster.target,
         seenAt: Date.now(),
       });
+    }
+  }
+
+  /** Saves the fingerprint of any phantom-prone boss whose live entry stopped changing. @param {string} key @param {object} [status] */
+  _flagPhantomBosses(key, status) {
+    for (const type of PHANTOM_PRONE_BOSSES) {
+      const id = `${key}:${type}`;
+      if (!status?.[type]?.live) {
+        delete this.bossEntries[id];
+        continue;
+      }
+
+      const fingerprint = getBossFingerprint(status[type]);
+      const seen = this.bossEntries[id];
+      if (seen?.fingerprint !== fingerprint)
+        this.bossEntries[id] = { fingerprint, since: Date.now() };
+      else if (
+        Date.now() - seen.since >= PHANTOM_BOSS_MS &&
+        isBossLive(type, status, key)
+      ) {
+        updateStoreEntry(PHANTOM_BOSSES_LS_KEY, key, { [type]: fingerprint });
+        console.warn(`[realm] ${key} ${type} is a phantom, ignoring it:`, fingerprint);
+      }
     }
   }
 
@@ -243,7 +272,7 @@ class ServerRealmData {
       const { region, name } = this.realms[key];
 
       for (const [type, state] of Object.entries(status)) {
-        if (type === "schedule" || !state?.live) continue;
+        if (type === "schedule" || !isBossLive(type, status, key)) continue;
         if (wanted.size && !wanted.has(type)) continue;
         if (requireTarget && !state.target) continue;
 
