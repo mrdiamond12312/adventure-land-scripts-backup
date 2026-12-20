@@ -4267,6 +4267,25 @@ open. In a party the server hands unplaceable items to lost-and-found, so nothin
 non-Midas fighters open the chests out of Midas reach at once.
 - Chests out of the Midas user's reach are no longer opened by it until something forces the loot.
 
+### Chests the Midas user never saw (`lootUnlistedChests`, 2026-12-20)
+
+The server sends `drop` only to party members in the killer's instance, so a chest that drops before
+the mage arrives is known to the other fighters alone. They skipped looting whenever a partied Midas
+user stood in the instance, forced or not, so those chests were left behind at the hop: 47 in one
+VPS snapshot, 17 with items. Now they open each chest older than `CHEST_SETTLE_MS` that is
+on no such Midas user's stored `chestSources`; listed ones stay the Midas user's, with its gold bonus.
+The merchant still leaves those while a fighter is in its instance.
+
+Past `CHEST_EXPIRED_MS` (8 minutes) the server pays goldm 1 whoever opens, so any character, the
+merchant included, opens such a chest at any distance, listed or not. `canLootHere` stops all looting
+in a bank (`mount` maps) and while invisible or ethereal: the server answers `loot_failed` there, and
+the merchant used to retry its old chests through every bank visit.
+
+The client adds a dropped chest on its next draw, so in a burst `tagChestSource` pruned the previous
+drop as already opened. It now prunes only past the settle time, or the list would miss the Midas
+user's own chests. The store is rewritten on a drop, not on an open, so entries on a realm we left are
+mostly chests already opened, not lost ones.
+
 ## Agitate and cleave share one mp floor (`warriorAoeMpFloor`, 2026-10-13)
 
 The pull agitate used to need 420 + 400 = 820 mp, cleave 720 + 200 = 920 (plus `surgeMpReserve`).
@@ -6130,6 +6149,10 @@ with nothing fought closes the run, which covers a missed kill.
   only bosses make (jr, greenjr) counts by type alone; one a map also spawns (crabx, bat) needs the
   seen birth. Not hp-full-with-target: crabx has `aggro: 0.5` and shares crabxx's spawn box, so a
   natural one hits a passer-by at full hp. Not `s.young` alone: it lasts 500ms.
+  The type must be one some boss spawns (2026-12-20): only `stype: "spawn"` is created with a target,
+  but a hit or agitate gives a still-`young` map mob one too, and the id stays noted for life. A
+  fireroamer noted that way would read as a spawn, so the priest would leave it on the mage. Natural
+  aggro can't do it (`can_attack` waits 1.2s from birth). Types both a boss and a map spawn (crabx, spider, jr, greenjr) keep that small error, which is fine: crabx are mixed at the event anyway.
 
 **Priest tanks the crypt, and freezing is part of the model (2026-11-15).** `assignRoles` pins the
 priest inside the crypt: a ranged tank can kite, a melee one cannot. Server facts behind it:

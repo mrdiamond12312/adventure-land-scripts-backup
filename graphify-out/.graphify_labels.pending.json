@@ -20,11 +20,11 @@
   "46": "Fighter targeting chain (selectFightTarget order)",
   "47": "special_mob_fighter_strat.28.js",
   "49": "Fighter targeting is a strategy chain (selectFightTarget)",
-  "50": "Bosses before the Witch (HOP_RULES / planHop)",
-  "51": "merchant_scout.29.js",
+  "50": "merchant_service.19.js",
+  "51": "Bosses before the Witch (HOP_RULES / planHop)",
   "53": "Per-skill loops (runSkillLoop canUse/cast/whileMoving)",
-  "54": "Realm fatigue and home-drop hopping",
-  "55": "getRaceCandidates",
+  "54": "merchant_scout.29.js",
+  "55": "Realm fatigue and home-drop hopping",
   "56": "getAlliedNames",
   "58": "merchant_luring.24.js"
 }

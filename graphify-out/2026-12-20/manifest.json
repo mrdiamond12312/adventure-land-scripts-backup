@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "basic_function_loot.48.js": {
-    "mtime": 1796590774.4598343,
-    "seen": 1796590784.3112507,
-    "ast_hash": "3053ff2cc119b19cff8494f09a69d50d",
+    "mtime": 1797774466.0996182,
+    "seen": 1797774491.2798536,
+    "ast_hash": "182e5bae008b18c062b6934508b0d0b4",
     "semantic_hash": ""
   },
   "basic_function_trips.46.js": {
@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "basic_priest.2.js": {
-    "mtime": 1797773826.8574846,
-    "seen": 1797773832.0215702,
-    "ast_hash": "a575809ec2db1b3b3a96b274af9c98bf",
+    "mtime": 1797773965.7935488,
+    "seen": 1797773971.6126354,
+    "ast_hash": "072cabc6b293921d5e3aa88ccc46f885",
     "semantic_hash": ""
   },
   "basic_ranger.32.js": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "REFERENCE.md": {
-    "mtime": 1797773826.8620994,
-    "seen": 1797773832.0215702,
-    "ast_hash": "8110aa7cbc7a68b58b4d874a51b76720",
+    "mtime": 1797774487.1060474,
+    "seen": 1797774491.2798536,
+    "ast_hash": "7672ce47ca5c7e034d884e1a4eb76b06",
     "semantic_hash": ""
   }
 }

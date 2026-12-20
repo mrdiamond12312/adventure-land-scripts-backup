@@ -73,10 +73,19 @@ const LOOTING_LIMIT = 15;
 var isLooting = false;
 /** chest id → its drop data, mtype and drop time; stored so a reconnect can still open it */
 var chestSources = {};
-const CHEST_STORE_KEY = `chestSources:${character.name}:${server.region}${server.id}`;
+/**
+ * @param {string} [name]
+ * @returns {string} where that character stores its chestSources on this realm
+ */
+const chestStoreKey = (name = character.name) =>
+  `chestSources:${name}:${server.region}${server.id}`;
+/** How long a drop may take to show in parent.chests and in the other characters' stores */
+const CHEST_SETTLE_MS = 5000;
 const CHEST_OPEN_CAP = 1000;
 const CHEST_SOURCE_RANGE = 40;
-/** The server opens a chest older than 8 minutes at goldm 1 */
+/** Older than this the server opens a chest at goldm 1, so anyone may take it */
+const CHEST_EXPIRED_MS = 8 * 60 * 1000;
+/** Age at which the Midas user stops waiting for a fuller pile */
 const CHEST_STALE_MS = 7 * 60 * 1000;
 
 /** Farthest a chest pays the opener's goldm; past 400 the server opens it dry */
@@ -95,7 +104,9 @@ const MIDAS_GEAR = {
 
 /** "drop" handler: a monster chest lands where its still-listed monster died */
 function tagChestSource(data) {
-  for (const id in chestSources) if (!parent.chests[id]) delete chestSources[id];
+  for (const id in chestSources)
+    if (!parent.chests[id] && Date.now() - chestSources[id].at > CHEST_SETTLE_MS)
+      delete chestSources[id];
 
   let source;
   let best = CHEST_SOURCE_RANGE;
@@ -109,12 +120,12 @@ function tagChestSource(data) {
   }
   const { x, y, map, chest, items } = data;
   chestSources[data.id] = { x, y, map, chest, items, mtype: source?.mtype, at: Date.now() };
-  set(CHEST_STORE_KEY, chestSources);
+  set(chestStoreKey(), chestSources);
 }
 
 /** The server keeps a chest until opened; a gone one answers chest_opened {gone} */
 function restoreChests() {
-  Object.assign(chestSources, get(CHEST_STORE_KEY));
+  Object.assign(chestSources, get(chestStoreKey()));
   for (const [id, chest] of Object.entries(chestSources))
     if (!parent.chests[id]) parent.add_chest({ ...chest, id });
 }
@@ -127,7 +138,7 @@ function chestLootingLimit(chest) {
 function isMidasLootDue(chests) {
   return (
     chests.length >= midasLootingThreshold(chests) ||
-    chests.some((chest) => Date.now() - chestSources[chest.id]?.at > CHEST_STALE_MS)
+    chests.some((chest) => isChestOlderThan(chest, CHEST_STALE_MS))
   );
 }
 
@@ -211,6 +222,40 @@ function midasSlotsPending() {
     .map(([slot]) => slot);
 }
 
+/**
+ * @param {object[]} chests
+ * @returns {Promise<void>}
+ */
+async function openChests(chests) {
+  if (isLooting || !chests.length) return;
+
+  isLooting = true;
+
+  try {
+    await withTimeout(
+      Promise.allSettled(
+        chests
+          .slice(0, CHEST_OPEN_CAP)
+          .map((chest) => parent.open_chest(chest.id)),
+      ),
+      2500,
+    );
+  } finally {
+    isLooting = false;
+  }
+}
+
+/** @returns {boolean} whether the chest dropped longer than `ms` ago */
+function isChestOlderThan(chest, ms) {
+  return Date.now() - chestSources[chest.id]?.at > ms;
+}
+
+/** The server refuses every open in a bank or while invisible */
+function canLootHere() {
+  const { invis, ethereal } = character.s;
+  return !G.maps[character.map].mount && !invis && !ethereal;
+}
+
 /** How far cave_open_chest reaches */
 const CAVE_LOOT_RANGE = 400;
 
@@ -227,18 +272,25 @@ async function lootCaveChests(chests) {
       chest.map === character.map &&
       distance(chest, character) <= CAVE_LOOT_RANGE,
   );
-  if (!reachable.length) return;
+  return openChests(reachable);
+}
 
-  isLooting = true;
+/**
+ * Opens the chests none of the Midas users has on its list: it was not there for the drop.
+ * @param {string[]} midasUsers
+ * @returns {Promise<void>}
+ */
+async function lootUnlistedChests(midasUsers) {
+  const settled = Object.values(parent.chests).filter(
+    (chest) => canOpenChest(chest) && isChestOlderThan(chest, CHEST_SETTLE_MS),
+  );
+  if (!settled.length) return;
 
-  try {
-    await withTimeout(
-      Promise.allSettled(reachable.map((chest) => parent.open_chest(chest.id))),
-      2500,
-    );
-  } finally {
-    isLooting = false;
-  }
+  const listed = Object.assign(
+    {},
+    ...midasUsers.map((name) => get(chestStoreKey(name))),
+  );
+  return openChests(settled.filter((chest) => !listed[chest.id]));
 }
 
 /**
@@ -250,16 +302,27 @@ async function midasLooting(forced = false) {
 
   // A cave chest pays the shared purse at face value, so no gear changes it
   if (character.cave) return lootCaveChests(chests);
+  if (!canLootHere()) return;
+
+  await openChests(
+    chests.filter(
+      (chest) =>
+        canOpenChest(chest) && isChestOlderThan(chest, CHEST_EXPIRED_MS),
+    ),
+  );
+  chests = Object.values(parent.chests);
+
   const isMidasUser = MIDAS_CHARACTER.includes(character.name);
   const partiedMidasUsers = MIDAS_CHARACTER.filter((name) =>
     parent.party_list?.includes(name),
   );
-  if (
-    isMerchant()
-      ? isAnyInMyInstance(partyMems)
-      : !isMidasUser && isAnyInMyInstance(partiedMidasUsers)
-  )
-    return;
+  if (isMerchant() && isAnyInMyInstance(partyMems)) return;
+  if (!isMerchant() && !isMidasUser) {
+    const midasUsersHere = partiedMidasUsers.filter((name) =>
+      isAnyInMyInstance([name]),
+    );
+    if (midasUsersHere.length) return lootUnlistedChests(midasUsersHere);
+  }
   chests = chests.filter(canOpenChest);
 
   // Early exit: do NOT touch isLooting here

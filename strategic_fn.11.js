@@ -456,7 +456,7 @@ const mobSpawns = {
 
 /**
  * Socket `entities` handler: remembers mobs that arrive young and already on a player.
- * shortcut: a map mob whose aggro roll lands inside its 500ms `young` also counts; rare.
+ * shortcut: a map mob hit or agitated while `young` is noted too; isMobSpawn's type check drops all but types both a boss and a map spawn.
  */
 function noteBornSpawns(data) {
   for (const mob of data?.monsters ?? [])
@@ -470,8 +470,8 @@ function noteBornSpawns(data) {
 /** @returns {boolean} whether another mob's `spawns` made this mob (Spike's bats, crabxx's crabx, franky's nerfedmummies) */
 function isMobSpawn(mob) {
   return (
-    mobSpawns.bornIds.has(mob.id) ||
-    (mobSpawns.types.has(mob.mtype) && !mobSpawns.mapTypes.has(mob.mtype))
+    mobSpawns.types.has(mob.mtype) &&
+    (!mobSpawns.mapTypes.has(mob.mtype) || mobSpawns.bornIds.has(mob.id))
   );
 }
 
