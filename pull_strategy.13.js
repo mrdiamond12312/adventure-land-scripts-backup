@@ -59,7 +59,7 @@ async function usePullSkills() {
         (mob) => is_in_range(mob, "agitate") && isAgitatable(mob),
       );
 
-      // The tanker absorbs the pull off us, so it is judged on them; at crabxx it would only fear the priest
+      // The tanker absorbs the pull off us, so it is judged on them; at crabxx it would take the boss off the priest
       const pullHolder = isAssignedAsTanker()
         ? character
         : get_player(TANKER) ?? character;

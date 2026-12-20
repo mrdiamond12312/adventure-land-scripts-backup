@@ -388,8 +388,6 @@ function shouldPriestScare() {
  * @returns {boolean} whether the zapper or a taunt may pull it
  */
 function isSafeToPull(mob, mobsOnMe) {
-  if (isCrabxxAdd(mob)) return false;
-
   if (
     IGNORE_ABILITIES.some((skill) =>
       Object.keys(mob.abilities ?? {}).includes(skill),
@@ -417,6 +415,25 @@ function isSafeToPull(mob, mobsOnMe) {
   return (
     calculateDamage(mob, character) + avgPartyDmgTaken(partyMems) <
     healerHps(character)
+  );
+}
+
+/**
+ * A stranger's mob pays only its holder, unless the damage earns co-op points
+ * or the kill helps drop crabxx's shell.
+ * @param {Object} mob - on a stranger
+ * @returns {boolean}
+ */
+function isStrangerMobWorthZapping(mob) {
+  if (isCrabxxAdd(mob)) return isZapKillable(mob);
+
+  return (
+    !!mob.cooperative ||
+    (isMobSpawn(mob) &&
+      Object.values(parent.entities).some(
+        (boss) =>
+          boss.cooperative && getMinionTypes(boss.mtype).includes(mob.mtype),
+      ))
   );
 }
 
@@ -454,6 +471,7 @@ function getZapTarget() {
 
   const isTanker = isAssignedAsTanker();
   const mobsOnMe = listOfMonsterAttacking(character);
+  const allies = getAlliedNames();
 
   const targetToZap = targetsInRange
     .map((entity) => ({
@@ -463,7 +481,11 @@ function getZapTarget() {
       weak: entity.max_hp < TRIVIAL_MOB_MAX_HP,
       killable: isZapKillable(entity),
     }))
-    .filter((entity) => entity.target || isSafeToPull(entity, mobsOnMe))
+    .filter((entity) =>
+      entity.target
+        ? allies.has(entity.target) || isStrangerMobWorthZapping(entity)
+        : isSafeToPull(entity, mobsOnMe),
+    )
     .sort((lhs, rhs) => {
       const farmFirst = Number(isFarmMob(rhs)) - Number(isFarmMob(lhs));
       if (farmFirst) return farmFirst;
@@ -488,8 +510,9 @@ function getZapTarget() {
     })[0];
 
   if (!targetToZap) return null;
-  const mpThreshold = isTanker ? (targetToZap.target ? 0.75 : 0.5) : 0.5;
-  return mpPct > mpThreshold ? targetToZap : null;
+  // The tanker saves mp on mere damage, not on a pull or a kill
+  const isOnlyDamage = isTanker && targetToZap.target && !targetToZap.killable;
+  return mpPct > (isOnlyDamage ? 0.75 : ZAP_MIN_MP_RATIO) ? targetToZap : null;
 }
 
 function startSkillLoops() {

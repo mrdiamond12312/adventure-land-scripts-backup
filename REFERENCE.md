@@ -2467,9 +2467,11 @@ The rest of the branch looks tunable, but is deliberate (confirmed 2026-09-29):
     the boss, the next hit (usually the warrior's cleave) takes it, and the absorb loop pulls it
     off them. Off a stranger (`getCrabxxThief`) it works wherever the boss stands, not only off
     center, since a scare can hand it over right at the center. Known tankers are left alone.
-  - *Crabx stay off him* (`isCrabxxAdd`). Priest courage is 2, boss included, and a tanking priest
-    pulls whatever is free. So he neither zaps nor taunts crabx, nor absorbs a member who holds
-    only crabx, and the warrior skips pull agitate near the boss.
+  - *He may pull free crabx* with the zapper or an attack, past his courage: fear does not cut his
+    heal, and `isPullBrave` applies the courage check again if `FEAR_AFFECTS_HEAL` is turned on.
+    A block on this was tried and dropped the same day.
+  - *No absorb for crabx alone* (`isCrabxxAdd`): 200 mp each time the warrior's cleave tags one.
+    The warrior skips pull agitate near the boss, since it would take the boss off the priest.
   - Not a `BOSS_DRAG_ROUTES` entry: `dragToSpot` would start its own trip from the kite loop while
     `fetchCrabxx` walks from the main loop.
 
@@ -2794,6 +2796,17 @@ Between two aggroed mobs (2026-10-23), one that two zaps kill (`isZapKillable`, 
 200 magical × our mitigation) comes first, so the zapper takes the last hit. Next comes a
 cooperative mob (`cooperativeFirst`), since every hit on it earns points. After that, the old
 order: higher hp share first, then the farther mob.
+
+An aggroed mob is only zapped when it is on our party (`getAlliedNames`, 2026-12-20): the server
+pays a kill to the mob's target, so a stranger's mob earns us nothing. Two exceptions
+(`isStrangerMobWorthZapping`):
+- Cooperative mobs and what they spawned (franky's nerfedmummies): `add_coop_points` goes by who
+  dealt the damage, and damage on a spawn counts for its `master`.
+- Crabx while crabxx is live, only when two zaps kill them. A shelled boss gives 1 point a hit
+  whatever the damage, so the gain is dropping the shell sooner, not the points.
+
+A tanking priest needs 75% mp to zap an aggroed mob for mere damage. A pull, or a mob two zaps kill
+(2026-12-20), only needs the usual `ZAP_MIN_MP_RATIO` (50%).
 
 Mid-trip the zapper takes `getEnRouteTarget("zapperzap")`, the attack's own trip rule: a mob
 already on the party, else an untargeted one that is harmless or dying, keeps us within courage

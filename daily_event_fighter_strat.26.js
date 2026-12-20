@@ -350,7 +350,7 @@ const isCrabxxMob = (entity) =>
   (entity.mtype === "crabxx" ||
     getMinionTypes("crabxx").includes(entity.mtype));
 
-/** @returns {boolean} whether this is a crabx while crabxx is live: never worth the tank's courage */
+/** @returns {boolean} whether this is a crabx while crabxx is live: not worth an absorb on its own */
 const isCrabxxAdd = (mob) =>
   mob?.mtype === "crabx" && !!server.status.crabxx?.live;
 
