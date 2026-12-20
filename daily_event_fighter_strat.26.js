@@ -332,7 +332,7 @@ function getNearestFreeMobInReach() {
 const CRABXX_OFF_CENTER_DISTANCE = 100;
 const CRABXX_FETCH_LEASH = 2000;
 const CRABXX_RETURN_DISTANCE = 300;
-const CRABXX_AGITATE_SLACK = 0.9;
+const CRABXX_RETAKE_SLACK = 0.9;
 
 const CRABXX_FETCH_MOVE_OPTIONS = {
   useScare: false,
@@ -349,6 +349,14 @@ const isCrabxxMob = (entity) =>
   entity?.type === "monster" &&
   (entity.mtype === "crabxx" ||
     getMinionTypes("crabxx").includes(entity.mtype));
+
+/** @returns {boolean} whether this is a crabx while crabxx is live: never worth the tank's courage */
+const isCrabxxAdd = (mob) =>
+  mob?.mtype === "crabx" && !!server.status.crabxx?.live;
+
+/** @returns {string} the skill our tanker takes crabxx back with */
+const getCrabxxRetakeSkill = () =>
+  character.ctype === "priest" ? "absorb" : "agitate";
 
 /** @returns {Object|undefined} the crabxx spawn center */
 const getCrabxxCenter = () => getMonsterSpawns("crabxx")[0];
@@ -537,16 +545,18 @@ function pickCrabxxTarget(crabxx, crabxList) {
 
 /**
  * The tanker fetches the boss home; newborn crabx on us are scared off, the
- * tanker agitating back whatever the scare shed.
+ * tanker only once he can take back the boss the scare sheds: the warrior
+ * agitates it here, the priest's absorb loop takes it off whoever hits it next.
  * @param {Object} crabxx - the boss
  * @param {Object[]} crabxList - its adds
  */
 async function holdCrabxxAggro(crabxx, crabxList) {
   const isTanker = isAssignedAsTanker();
-  const canAgitate =
+  const retakeSkill = getCrabxxRetakeSkill();
+  const canRetake =
     isTanker &&
-    !is_on_cooldown("agitate") &&
-    character.mp > G.skills["agitate"].mp + 500;
+    !is_on_cooldown(retakeSkill) &&
+    character.mp > G.skills[retakeSkill].mp + 600;
 
   const hasCrabxSpawnedByCrabxx = crabxList.some(
     (entity) => isMobSpawn(entity) && entity.target === character.name,
@@ -555,10 +565,14 @@ async function holdCrabxxAggro(crabxx, crabxList) {
   if (isTanker) await fetchCrabxx(crabxx);
 
   const promisesToAwait = [];
-  if (hasCrabxSpawnedByCrabxx && (!isTanker || canAgitate))
+  if (hasCrabxSpawnedByCrabxx && (!isTanker || canRetake))
     promisesToAwait.push(scareAwayMobs());
 
-  if (canAgitate && (hasCrabxSpawnedByCrabxx || isCrabxxDraggedOff(crabxx)))
+  if (
+    canRetake &&
+    retakeSkill === "agitate" &&
+    (hasCrabxSpawnedByCrabxx || isCrabxxDraggedOff(crabxx))
+  )
     promisesToAwait.push(use_skill("agitate"));
 
   await Promise.all(promisesToAwait);
@@ -569,12 +583,12 @@ async function fetchCrabxx(crabxx) {
   const center = getCrabxxCenter();
   if (!center) return;
 
-  const agitateRange = G.skills["agitate"].range;
+  const retakeRange = G.skills[getCrabxxRetakeSkill()].range;
 
   if (
     isCrabxxOffCenter(crabxx) &&
     simple_distance(crabxx, center) <= CRABXX_FETCH_LEASH &&
-    distance(character, crabxx) >= agitateRange
+    distance(character, crabxx) >= retakeRange
   ) {
     await advanceSmartMove(
       { map: character.map, x: crabxx.x, y: crabxx.y },
@@ -585,7 +599,7 @@ async function fetchCrabxx(crabxx) {
           return (
             !boss ||
             boss.target === character.name ||
-            distance(character, boss) < agitateRange * CRABXX_AGITATE_SLACK
+            distance(character, boss) < retakeRange * CRABXX_RETAKE_SLACK
           );
         },
       },
@@ -756,11 +770,20 @@ function getStolenDragBoss() {
   }
 }
 
-/** @returns {Object|undefined} the thief of a dragged boss the priest can absorb back right now */
+/** @returns {Object|undefined} the stranger our tanker may take crabxx back from */
+function getCrabxxThief() {
+  if (!isAssignedAsTanker() || !server.status.crabxx?.live) return;
+
+  const crabxx = get_nearest_monster({ type: "crabxx" });
+  const thief = getBossThief(crabxx);
+  return thief && isCoopFriendly(thief, crabxx) ? thief : undefined;
+}
+
+/** @returns {Object|undefined} the thief of a dragged boss or crabxx the priest can absorb back right now */
 function getBossThiefToAbsorb() {
   if (character.mp < G.skills["absorb"].mp) return;
 
-  const thief = getStolenDragBoss()?.thief;
+  const thief = getStolenDragBoss()?.thief ?? getCrabxxThief();
   return thief && is_in_range(thief, "absorb") ? thief : undefined;
 }
 

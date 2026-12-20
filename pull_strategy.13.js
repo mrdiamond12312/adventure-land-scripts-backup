@@ -59,12 +59,13 @@ async function usePullSkills() {
         (mob) => is_in_range(mob, "agitate") && isAgitatable(mob),
       );
 
-      // The tanker absorbs the pull off us, so it is judged on them
+      // The tanker absorbs the pull off us, so it is judged on them; at crabxx it would only fear the priest
       const pullHolder = isAssignedAsTanker()
         ? character
         : get_player(TANKER) ?? character;
       const isPullAbsorbable =
         pullHolder.ctype === "priest" &&
+        !get_nearest_monster({ type: "crabxx" }) &&
         distance(character, pullHolder) < G.skills["absorb"].range;
 
       const formidableMonsterAppeared = mobsInAgitateRange.find(

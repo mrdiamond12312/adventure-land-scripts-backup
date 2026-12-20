@@ -2459,6 +2459,20 @@ The rest of the branch looks tunable, but is deliberate (confirmed 2026-09-29):
 - **An out-of-range crabx is still the target.** `bestCrabx` prefers one in range but falls back
   to any crabx, so fighters walk toward it; the boss is only the fallback with no crabx at all.
 
+- **The priest tanks crabxx** (`isPriestTankedBossInView`, 2026-12-20, untested). With a priest in
+  the party he is the tanker whenever the boss is in view; the warrior notes above only apply to a
+  party without one. It hits for 16000 physical at 0.3/s: about 6500 a hit on 700 armor.
+  - *Take-back is `absorb`* (`getCrabxxRetakeSkill`): 200 mp, 400ms cooldown, range 240 to the
+    holder. It needs a holder, so it can't be sent with the scare as agitate is. The scare drops
+    the boss, the next hit (usually the warrior's cleave) takes it, and the absorb loop pulls it
+    off them. Off a stranger (`getCrabxxThief`) it works wherever the boss stands, not only off
+    center, since a scare can hand it over right at the center. Known tankers are left alone.
+  - *Crabx stay off him* (`isCrabxxAdd`). Priest courage is 2, boss included, and a tanking priest
+    pulls whatever is free. So he neither zaps nor taunts crabx, nor absorbs a member who holds
+    only crabx, and the warrior skips pull agitate near the boss.
+  - Not a `BOSS_DRAG_ROUTES` entry: `dragToSpot` would start its own trip from the kite loop while
+    `fetchCrabxx` walks from the main loop.
+
 Server side (`server.js`, monster spawn loop): crabxx spawns one crabx per second, only while it
 has a target and is not disabled, onto a random player from its `points` (anyone who has hit it)
 who is within 400 of it and in the same group as its current target. During the shell each hit

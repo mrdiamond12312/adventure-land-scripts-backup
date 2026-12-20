@@ -2792,12 +2792,15 @@ function isOnPartyFarmSpot() {
   return distance(character, getFarm()) <= FARM_SPOT_SLACK;
 }
 
-/** @returns {boolean} whether a `priestTanks` drag boss is in view, whether or not it is being dragged */
+/** @returns {boolean} whether crabxx or a `priestTanks` drag boss is in view, whether or not it is being dragged */
 function isPriestTankedBossInView() {
-  return Object.values(BOSS_DRAG_ROUTES).some(
-    (route) =>
-      route.priestTanks &&
-      route.mtypes.some((type) => get_nearest_monster({ type })),
+  return (
+    !!get_nearest_monster({ type: "crabxx" }) ||
+    Object.values(BOSS_DRAG_ROUTES).some(
+      (route) =>
+        route.priestTanks &&
+        route.mtypes.some((type) => get_nearest_monster({ type })),
+    )
   );
 }
 

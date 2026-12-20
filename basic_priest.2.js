@@ -336,6 +336,7 @@ function getAbsorbTarget() {
       const hasAggro = Object.values(parent.entities).some(
         (e) =>
           e.target === memberId &&
+          !isCrabxxAdd(e) &&
           !(memberId === WARRIOR && warriorHeld.includes(e.mtype)),
       );
       if (hasAggro) return member;
@@ -387,6 +388,8 @@ function shouldPriestScare() {
  * @returns {boolean} whether the zapper or a taunt may pull it
  */
 function isSafeToPull(mob, mobsOnMe) {
+  if (isCrabxxAdd(mob)) return false;
+
   if (
     IGNORE_ABILITIES.some((skill) =>
       Object.keys(mob.abilities ?? {}).includes(skill),
