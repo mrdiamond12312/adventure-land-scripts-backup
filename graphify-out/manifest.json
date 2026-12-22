@@ -342,10 +342,10 @@
     "semantic_hash": ""
   },
   "special_mob_fighter_strat.28.js": {
-    "mtime": 1796421623.6989026,
-    "seen": 1796421650.9275455,
-    "ast_hash": "7854fdfe952b758b261219a5fd45e61d",
-    "semantic_hash": "7854fdfe952b758b261219a5fd45e61d"
+    "mtime": 1797966091.9515555,
+    "seen": 1797966099.8752666,
+    "ast_hash": "5b791ec346c140ccf74edc7c7d72c2ce",
+    "semantic_hash": ""
   },
   "spider_den_fighter_strat.58.js": {
     "mtime": 1796421623.7306626,
@@ -354,9 +354,9 @@
     "semantic_hash": "d5afee2319260658ef7343d08e750748"
   },
   "strategic_fn.11.js": {
-    "mtime": 1797774863.9966452,
-    "seen": 1797774868.0040965,
-    "ast_hash": "1c90d236aca81c46c5db1233c7ab29f4",
+    "mtime": 1797774946.2486267,
+    "seen": 1797965949.8841314,
+    "ast_hash": "3f1dd82934a9f782006e2e8090ce208d",
     "semantic_hash": ""
   },
   "strategic_smart_move.21.js": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "REFERENCE.md": {
-    "mtime": 1797774864.0006118,
-    "seen": 1797774868.0040965,
-    "ast_hash": "3880de5341b6f1169c059945e84adcc7",
+    "mtime": 1797966091.957553,
+    "seen": 1797966099.8752666,
+    "ast_hash": "47ae9180fd39daf52bf58d2f361e2b5b",
     "semantic_hash": ""
   }
 }

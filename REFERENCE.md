@@ -3963,6 +3963,13 @@ read the stop as "checked and gone" and treat the fresh sighting as a mob that i
 is one of the `monsters_home_server` drops (see the realm fatigue section), so the same rule applies:
 it is worth chasing at home, not abroad.
 
+**Leveled mobs on the way (`LEVELED_MOB_MIN_LEVEL`, 2026-12-23).** Lists mob → minimum level, on any
+map, so a mob added there is also hunted while farming. Harpies are a `grow` spawn that
+lives only in `winter_cove`, so one in sight means we are out for the rharpy and no map check is needed.
+Level 2+ ones are killed after any special mob in sight. The walk to a sighting carries a `stopWatcher`,
+because the chain does not run a strategy during its own trip; the walk home ranks lower, so the hunt
+takes it over by itself.
+
 ## Handing a seasonal boss to leeches (`getBaitedBoss`, strategic_fn.11.js, 2026-10-11)
 
 Tanking earns contribution: every hit the boss lands adds `attack * B.dps_tank_mult` to the

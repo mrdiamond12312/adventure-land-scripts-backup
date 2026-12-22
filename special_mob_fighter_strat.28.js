@@ -18,6 +18,9 @@ const SPECIAL_MOB_REPORT_INTERVAL_MS = 1000;
 /** Taken even while someone outside our crew holds them */
 const CONTESTED_SPECIAL_MOB_IDS = ["cutebee", "goldenbat", "mimic"];
 
+/** Ordinary mobs killed on sight from this level up, after the special mobs */
+const LEVELED_MOB_MIN_LEVEL = { harpy: 2 };
+
 var lastSpecialMobReportAt = 0;
 
 /**
@@ -64,6 +67,28 @@ function getSpecialMobInVision() {
         !isLeftToOthers(entity.mtype, entity.target),
     )
     .sort((lhs, rhs) => distance(character, lhs) - distance(character, rhs))[0];
+}
+
+/**
+ * Leveled mob in sight: one we already hold first, then the highest level,
+ * so the whole party lands on the same one.
+ * @returns {object|undefined}
+ */
+function getLeveledMobInVision() {
+  return Object.values(parent.entities)
+    .filter(
+      (entity) =>
+        entity.type === "monster" &&
+        !entity.dead &&
+        entity.level >= LEVELED_MOB_MIN_LEVEL[entity.mtype] &&
+        !isTakenBySomeoneElse(entity.target),
+    )
+    .sort(
+      (lhs, rhs) =>
+        !!rhs.target - !!lhs.target ||
+        rhs.level - lhs.level ||
+        Number(lhs.id) - Number(rhs.id),
+    )[0];
 }
 
 /**
@@ -139,7 +164,8 @@ async function usePriorityMobStrategy() {
 }
 
 /**
- * Hits a special mob in sight, otherwise walks to the freshest scouted one.
+ * Hits a special mob in sight, then a leveled mob, otherwise walks to the
+ * freshest scouted special mob.
  * @returns {Promise<object|undefined>} the outcome, if it owns this tick
  */
 async function useSpecialMobStrategy() {
@@ -153,6 +179,9 @@ async function useSpecialMobStrategy() {
     return engage(inVision);
   }
 
+  const leveledMob = getLeveledMobInVision();
+  if (leveledMob) return engage(leveledMob);
+
   if (isTripHeld()) return travelling();
 
   const sighting = getSpecialMobSighting();
@@ -165,7 +194,11 @@ async function useSpecialMobStrategy() {
   }
 
   log(`Hunting ${sighting.mtype}`);
-  advanceSmartMove(sighting);
+  // The chain skips this strategy during its own trip, so the walk watches for leveled mobs
+  advanceSmartMove(sighting, {
+    useScare: true,
+    stopWatcher: () => !!getLeveledMobInVision(),
+  }).catch(() => {});
 
   return travelling();
 }
