@@ -342,9 +342,9 @@
     "semantic_hash": ""
   },
   "special_mob_fighter_strat.28.js": {
-    "mtime": 1797965938.5122142,
-    "seen": 1797965949.8841314,
-    "ast_hash": "6765663119c8288f22d26b4c4e21b5a2",
+    "mtime": 1797966091.9515555,
+    "seen": 1797966099.8752666,
+    "ast_hash": "5b791ec346c140ccf74edc7c7d72c2ce",
     "semantic_hash": ""
   },
   "spider_den_fighter_strat.58.js": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "REFERENCE.md": {
-    "mtime": 1797965938.5202322,
-    "seen": 1797965949.8841314,
-    "ast_hash": "f452e3b30df845bd233dc7a9b9147d20",
+    "mtime": 1797966091.957553,
+    "seen": 1797966099.8752666,
+    "ast_hash": "47ae9180fd39daf52bf58d2f361e2b5b",
     "semantic_hash": ""
   }
 }

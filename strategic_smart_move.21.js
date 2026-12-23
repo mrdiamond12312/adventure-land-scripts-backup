@@ -12,6 +12,35 @@ const PATHFINDER_MAP_DEFAULTS = Object.freeze({
   spawns: [],
 });
 
+/** The way over to the icegolem, part of the pathfinder's own graph; same shape as COVE_CROSSINGS */
+const RIVER_CROSSING = Object.freeze(["winterland", 721, 277, 737, 352, 20]);
+
+/**
+ * Straight walks through walls into winter_cove's sealed pockets, both ways:
+ * [map, x1, y1, x2, y2, slowest speed the server's red_zone lets across].
+ * Used only where no ordinary path exists. From earthiverse's ALClient.
+ */
+const COVE_CROSSINGS = Object.freeze([
+  ["winter_cove", -607, -352, -729, -379, 80],
+  ["winter_cove", -519, -1368, -585, -1475, 84],
+  ["winter_cove", -423, -1720, -505, -1811, 79],
+  ["winter_cove", -39, -1976, -153, -1955, 51],
+  ["winter_cove", 41, -2040, 41, -2163, 66],
+  ["winter_cove", 649, -347, 567, -256, 83],
+  ["winter_cove", -287, -907, -337, -800, 73],
+  ["winter_cove", -167, -896, -249, -939, 32],
+  ["winter_cove", 7, -1024, 73, -1107, 57],
+  ["winter_cove", 87, -1160, 185, -1203, 52],
+  ["winter_cove", 247, -1203, 345, -1211, 44],
+  ["winter_cove", 169, -1240, 71, -1315, 83],
+  ["winter_cove", -23, -1336, -57, -1344, 5],
+  ["winter_cove", -239, -1360, -305, -1379, 14],
+  ["winter_cove", 329, -1744, 287, -1803, 26],
+  ["winter_cove", 193, -1872, 119, -1955, 66],
+  ["winter_cove", 313, -1619, 247, -1528, 67],
+  ["winter_cove", 217, -1512, 151, -1587, 50],
+]);
+
 /** Tunables used across the smartMove implementation */
 const SMART_MOVE_CONFIG = Object.freeze({
   // Pathing / walk loop
@@ -24,6 +53,10 @@ const SMART_MOVE_CONFIG = Object.freeze({
   TAUT_HORIZON: 600, // farthest path node within this is what each taut step aims at
   TAUT_MAX_STALLS: 2, // taut steps that leave us in place before the node is walked as given
   TAUT_STALL_DISTANCE: 2,
+
+  // Wall crossings (_isCrossing, _holdMovesUntil)
+  CROSSING_MATCH_DISTANCE: 10, // a move passing this close to a crossing's middle is on it
+  CROSSING_TIMEOUT_SLACK_MS: 1000,
 
   // Magiport (_magiportCheck)
   MAGIPORT_CHECK_INTERVAL_MS: 200,
@@ -68,7 +101,56 @@ class StrategicSmartMove {
     this.watcherInterval = undefined;
     this.isSmartMoving = false;
     this.townEpoch = 0;
+    this.crossing = undefined;
+    this.crossingLegs = new Map();
+    this.guardCrossings();
     this.watchStrandedMoves();
+  }
+
+  /**
+   * Holds every move, stop() included, while a wall is being crossed: the
+   * server jails whoever sends one from inside it.
+   */
+  guardCrossings() {
+    const move = parent.move;
+    parent.move = (x, y, code) => this.crossing ?? move(x, y, code);
+  }
+
+  /** @returns {boolean} whether a straight move from where we stand runs through a crossing */
+  _isCrossing(goingX, goingY) {
+    const { real_x: x, real_y: y, map } = character;
+    const dx = goingX - x;
+    const dy = goingY - y;
+    const lengthSquared = dx * dx + dy * dy;
+    if (!lengthSquared) return false;
+
+    return [RIVER_CROSSING, ...COVE_CROSSINGS].some(([cheatMap, x1, y1, x2, y2]) => {
+      if (cheatMap !== map) return false;
+      const midX = (x1 + x2) / 2;
+      const midY = (y1 + y2) / 2;
+      const along = ((midX - x) * dx + (midY - y) * dy) / lengthSquared;
+      const t = Math.min(1, Math.max(0, along));
+      return (
+        Math.hypot(x + t * dx - midX, y + t * dy - midY) <=
+        SMART_MOVE_CONFIG.CROSSING_MATCH_DISTANCE
+      );
+    });
+  }
+
+  /**
+   * @param {Promise} walk - the crossing move
+   * @param {number} length - how far it goes
+   */
+  _holdMovesUntil(walk, length) {
+    const timeout =
+      (2000 * length) / character.speed +
+      SMART_MOVE_CONFIG.CROSSING_TIMEOUT_SLACK_MS;
+    const crossing = Promise.race([walk.catch(() => {}), sleep(timeout)]).then(
+      () => {
+        if (this.crossing === crossing) this.crossing = undefined;
+      },
+    );
+    this.crossing = crossing;
   }
 
   /**
@@ -128,7 +210,7 @@ class StrategicSmartMove {
     this.preparedMaps = new Set();
 
     // prepare only bakes cheat paths that already exist into the graph
-    this.pathfinder.addCheatPath("winterland", 721, 277, 737, 352);
+    this.pathfinder.addCheatPath(...RIVER_CROSSING.slice(0, 5));
 
     try {
       this.pathfinder.prepare(this._pathfinderView());
@@ -320,15 +402,88 @@ class StrategicSmartMove {
   ) {
     this.refreshPathfinderFor(character.map, toPosition.map);
 
-    return parent.caracAL.ALPathfinder.getPath(
-      character.map,
-      character.x,
-      character.y,
-      toPosition.map,
-      toPosition.x,
-      toPosition.y,
-      { speed, avoidMaps: [...avoidMaps], avoidTown, getWithin },
+    const options = { speed, avoidMaps: [...avoidMaps], avoidTown, getWithin };
+    const path = this._getPath(character, toPosition, options);
+    return path?.length
+      ? path
+      : (this._getCrossingPath(toPosition, options) ?? path);
+  }
+
+  _getPath(from, to, options) {
+    return this.pathfinder.getPath(
+      from.map,
+      from.x,
+      from.y,
+      to.map,
+      to.x,
+      to.y,
+      options,
     );
+  }
+
+  /** The walk between two crossings' ends, which never changes */
+  _getCrossingLeg(from, to, options) {
+    const key = [from.map, from.x, from.y, to.x, to.y].join();
+    if (!this.crossingLegs.has(key))
+      this.crossingLegs.set(
+        key,
+        this._getPath(from, to, {
+          ...options,
+          avoidTown: true,
+          getWithin: undefined,
+        }),
+      );
+    return this.crossingLegs.get(key);
+  }
+
+  /**
+   * Path through the cove's walls. Dijkstra over the crossings, costed by the
+   * speed each needs: red_zone carries over from one to the next, so the sum
+   * has to stay within our own speed.
+   * @param {Object} toPosition - includes `x`, `y` and `map`
+   * @param {Object} options - alpathfinder's getPath options
+   * @returns {Array<Object> | undefined}
+   */
+  _getCrossingPath(toPosition, options) {
+    const isNear = ([map]) => map === character.map || map === toPosition.map;
+    if (!COVE_CROSSINGS.some(isNear) || !this.isStandablePoint(toPosition))
+      return;
+
+    const node = (map, x, y) => ({ map, x, y, method: "move" });
+    const crossings = COVE_CROSSINGS.filter(isNear).flatMap(
+      ([map, x1, y1, x2, y2, cost]) => [
+        { from: node(map, x1, y1), to: node(map, x2, y2), cost },
+        { from: node(map, x2, y2), to: node(map, x1, y1), cost },
+      ],
+    );
+
+    const queue = [{ cost: 0, path: [] }];
+    while (queue.length) {
+      queue.sort((lhs, rhs) => lhs.cost - rhs.cost);
+      const { cost, path, end } = queue.shift();
+
+      if (end) {
+        const lastLeg = this._getPath(end, toPosition, options);
+        if (lastLeg?.length) return [...path, ...lastLeg];
+      }
+
+      for (const crossing of crossings) {
+        const total = cost + crossing.cost;
+        if (total > character.speed || total >= (crossing.best ?? Infinity))
+          continue;
+        const leg = end
+          ? this._getCrossingLeg(end, crossing.from, options)
+          : this._getPath(character, crossing.from, options);
+        if (!leg?.length) continue;
+
+        crossing.best = total;
+        queue.push({
+          cost: total,
+          path: [...path, ...leg, crossing.from, crossing.to],
+          end: crossing.to,
+        });
+      }
+    }
   }
 
   /**
@@ -337,6 +492,10 @@ class StrategicSmartMove {
    * @param {number} goingY - Destination y coordinate
    */
   async unsafeMove(goingX, goingY) {
+    while (this.crossing) await this.crossing;
+
+    const isCrossing = this._isCrossing(goingX, goingY);
+    const length = distance(character, { x: goingX, y: goingY });
     const map = parent.character.map;
     const geo = parent.G.geometry[map];
     delete parent.G.geometry[map];
@@ -346,6 +505,7 @@ class StrategicSmartMove {
     } finally {
       parent.G.geometry[map] = geo;
     }
+    if (isCrossing) this._holdMovesUntil(promise, length);
     return promise;
   }
 
@@ -874,6 +1034,9 @@ class StrategicSmartMove {
    * @param {boolean} extraOptions.useTautPath - whether to walk each map's leg corner to corner (taut_path.33.js) rather than node by node, for kiting and engaging, default: false
    */
   async smartMove(toPosition, extraOptions = {}) {
+    // A path planned from inside a wall would start with a jailed move
+    while (this.crossing) await this.crossing;
+
     // Stop any existing smart move
     if (this.isSmartMoving) {
       this.cleanUp();

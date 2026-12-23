@@ -1,12 +1,12 @@
 # Graph Report - adventure-land-scripts-backup  (2026-12-23)
 
 ## Corpus Check
-- 67 files · ~206,599 words
+- 67 files · ~206,615 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 2 file(s) not represented in the graph (top: (none) 2)
 
 ## Summary
-- 1822 nodes · 3634 edges · 75 communities (59 shown, 16 thin omitted)
+- 1823 nodes · 3635 edges · 68 communities (54 shown, 14 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 164 edges (avg confidence: 0.84)
 - Token cost: 392,176 input · 0 output
 
@@ -21,7 +21,7 @@
 - Combat Calc & Roles
 - Cave Run Strategy
 - merchant_frenzinesss.100.js
-- getImpactSwapIns
+- calculateDamage
 - Crypt Fight
 - Daily Event Bosses
 - Realm Data & Home Window
@@ -43,7 +43,7 @@
 - Party Plan & Deploy
 - Rogue Fight Model
 - Ranger Skills
-- merchant_witch.36.js
+- merchant_service.19.js
 - server_hop.14.js
 - basic_function_loop.45.js
 - basic_warrior.9.js
@@ -51,27 +51,22 @@
 - Warrior Cleave
 - Rogue Skills
 - Crafting
-- getEnRouteTarget
+- merchant_gear.43.js
 - Respawn & Midas Loot
 - Crypt Backup Copy
 - drainPendingSurges
 - Debug Checks
 - Priest Gear
 - avgDmgTaken
-- shouldAttack
+- getPlayersToHeal
 - merchant_lucky_slot_finder.30.js
 - Home Server Settling
 - growth_tracker.34.js
-- Fighter targeting chain (selectFightTarget order)
-- special_mob_fighter_strat.28.js
+- pickAmuletWithFrenzy
 - Ranger Gear & Cupid
-- Fighter targeting is a strategy chain (selectFightTarget)
-- basic_function_farms.54.js
-- Bosses before the Witch (HOP_RULES / planHop)
+- sendableQuantity
 - Farming Strategy
 - Per-skill loops (runSkillLoop canUse/cast/whileMoving)
-- merchant_scout.29.js
-- Realm fatigue and home-drop hopping
 - getAlliedNames
 - Bank Sort Utility
 - merchant_luring.24.js
@@ -80,17 +75,14 @@
 - Action Loop Timing
 - Manual Base Script
 - Manual Follow Script
-- canBrewWitchCipher
-- getWitchGatherPlan
-- getNextTrickOrTreatDoor
 
 ## God Nodes (most connected - your core abstractions)
 1. `StrategicSmartMove` - 34 edges
 2. `useCryptStrategy()` - 28 edges
 3. `startMerchantLoops()` - 20 edges
-4. `getImpactSwapIns()` - 17 edges
-5. `runBankStoreRoutine()` - 17 edges
-6. `fightCaveRun()` - 17 edges
+4. `runBankStoreRoutine()` - 17 edges
+5. `fightCaveRun()` - 17 edges
+6. `getImpactSwapIns()` - 17 edges
 7. `planGraceStep()` - 16 edges
 8. `caveLog()` - 16 edges
 9. `item_info()` - 15 edges
@@ -99,7 +91,7 @@
 ## Surprising Connections (you probably didn't know these)
 - `Lantern shield's shelter as a swap-in skill (useShelter)` --references--> `useShelter()`  [EXTRACTED]
   REFERENCE.md → strategic_fn.11.js
-- `Tanking priest scores gear by heal time (pickTankGear)` --references--> `pickTankGear()`  [EXTRACTED]
+- `Handing a seasonal boss to leeches (getBaitedBoss)` --references--> `getBaitedBoss()`  [EXTRACTED]
   REFERENCE.md → strategic_fn.11.js
 - `Per-tick gear selection from whole inventory` --references--> `equipBatch()`  [EXTRACTED]
   README.md → strategic_fn.11.js
@@ -119,7 +111,7 @@
 - **Keyed dungeon runs (crypt, spider den, tomb, dark mage)** — reference_keyed_dungeons, reference_crypt_strategy, reference_crypt_ripening, reference_field_generator, reference_dungeon_per_file, reference_dungeon_kill_log [EXTRACTED 1.00]
 - **Witch's Cipher gathering, brewing and hop flow** — reference_witch_gathering, reference_witch_brewing, reference_witch_first_stalled_board, reference_early_hop, reference_hop_rules [EXTRACTED 1.00]
 
-## Communities (75 total, 16 thin omitted)
+## Communities (68 total, 14 thin omitted)
 
 ### Community 0 - "Merchant Bank Storage"
 Cohesion: 0.06
@@ -131,23 +123,23 @@ Nodes (70): approachDungeon(), bossAgeAt(), bossLevelAt(), burnDps(), canAbsorbI
 
 ### Community 2 - "Combat Calc & Roles"
 Cohesion: 0.04
-Nodes (49): adaptStrategyToParty(), assignRoles(), averageCritFactor(), BOOSTERS, burnProcDps(), burnRivals, castMpCost(), critMultiplier() (+41 more)
+Nodes (61): adaptStrategyToParty(), assignRoles(), averageCritFactor(), BOOSTERS, burnProcDps(), burnRivals, castMpCost(), castOnAttackCooldown() (+53 more)
 
 ### Community 3 - "Cave Run Strategy"
 Cohesion: 0.07
 Nodes (67): approachCave(), blinkToDarkMageRange(), buyFromCaveShop(), canResumeCaveRun(), CAVE_ITEMS_TO_SKIP, CAVE_OPTIONS_TO_REFUSE, CAVE_PARTY, CAVE_ROGUE_RESCUES (+59 more)
 
 ### Community 4 - "merchant_frenzinesss.100.js"
-Cohesion: 0.07
-Nodes (40): acquireEventDuty(), BOSS_CONFIGS, canSnipe(), fightCurrentEvent(), getCoveringHealer(), getEventHpRatio(), getEventToJoin(), getPredictedHp() (+32 more)
+Cohesion: 0.06
+Nodes (49): FARMS, farmSpotCache, getAnchorSpot(), getFarm(), resolveFarm(), acquireEventDuty(), BOSS_CONFIGS, canSnipe() (+41 more)
 
-### Community 5 - "getImpactSwapIns"
+### Community 5 - "calculateDamage"
 Cohesion: 0.13
-Nodes (23): burnIntensityCap(), calculateDamage(), canOneShotWithWeapon(), classWeaponModifier(), damageTypeOf(), effectiveAttackWith(), explosionScore(), fightBurnDps() (+15 more)
+Nodes (15): calculateDamage(), hasUntargetedMonsterAround(), haveFormidableMonsterAroundTarget(), incomingDamageAmp(), isNearPayout(), isRescueMob(), mobsListAroundTarget(), monsterCritFactor() (+7 more)
 
 ### Community 6 - "Crypt Fight"
-Cohesion: 0.10
-Nodes (60): baitCryptSupporter(), byCryptBossOrder(), byCryptFightOrder(), canAbsorbInCrypt(), canHoldCryptBosses(), closeCryptRun(), CRYPT, CRYPT_JUNCTION (+52 more)
+Cohesion: 0.07
+Nodes (70): Fighter targeting chain (selectFightTarget order), baitCryptSupporter(), byCryptBossOrder(), byCryptFightOrder(), canAbsorbInCrypt(), canHoldCryptBosses(), closeCryptRun(), CRYPT (+62 more)
 
 ### Community 7 - "Daily Event Bosses"
 Cohesion: 0.05
@@ -174,12 +166,12 @@ Cohesion: 0.08
 Nodes (39): advanceOrbitAngle(), applyMicroRotation(), arrivedDragBossIds, BOSS_DRAG_ROUTES, canStackWith(), dragResumeDistance(), dragToSpot(), faceTarget() (+31 more)
 
 ### Community 13 - "ProjectileManagement"
-Cohesion: 0.12
-Nodes (12): calculateHeal(), getBaitedBoss(), getHealPower(), getHpAfterPending(), getNearestBaitBoss(), getPlayersToHeal(), isBossLeech(), isBossOutsider() (+4 more)
+Cohesion: 0.19
+Nodes (5): calculateHeal(), damageTypeOf(), getHpAfterPending(), landChance(), ProjectileManagement
 
 ### Community 14 - "Core Config Helpers"
-Cohesion: 0.05
-Nodes (22): BAG_SHARE, CAVE_SIDES_TO_LEAVE, CM_BUBBLE_TYPES, CODE_SLOTS, DEFAULT_HOME_SERVER, excessSnowballs(), get_tracktrix_data(), getMaxScore() (+14 more)
+Cohesion: 0.06
+Nodes (19): BAG_SHARE, CAVE_SIDES_TO_LEAVE, CM_BUBBLE_TYPES, CODE_SLOTS, DEFAULT_HOME_SERVER, get_tracktrix_data(), getMaxScore(), HOME_SERVERS (+11 more)
 
 ### Community 15 - "Merchant Home & Stand"
 Cohesion: 0.07
@@ -190,20 +182,20 @@ Cohesion: 0.12
 Nodes (36): activateMassProduction(), canSpareCompound(), canSpareUpgrade(), COMPOUND_MAX_LEVEL, compoundInv(), countCompoundableCopies(), countKeyAtOrAbove(), ensureOffering() (+28 more)
 
 ### Community 17 - "item_info"
-Cohesion: 0.22
-Nodes (13): dexFrequency(), findOwnedItems(), gearStatDelta(), getMaxBlastRadius(), getOwnedItemInfo(), getWornGear(), hasLuck(), item_info() (+5 more)
+Cohesion: 0.15
+Nodes (18): canOneShotWithWeapon(), dexFrequency(), effectiveAttackWith(), findOwnedItems(), gearStatDelta(), getMaxBlastRadius(), getOwnedItemInfo(), getRelevantPiercing() (+10 more)
 
 ### Community 18 - "Live Events & Witch Gather"
-Cohesion: 0.09
-Nodes (15): canAnniversaryVisit(), doorWalkRetryAt, getAnniversaryEvent(), getBossFingerprint(), hasAnniversaryVisitToMake(), HP_RANKED_BOSSES, isBossLive(), PARTICIPATABLE_EVENTS (+7 more)
+Cohesion: 0.07
+Nodes (41): canAnniversaryVisit(), canBrewWitchCipher(), canWitchDayBrewOn(), doorWalkRetryAt, getAnniversaryEvent(), getBossFingerprint(), getDoorFront(), getFighterWitchPlan() (+33 more)
 
 ### Community 19 - "merchant_exchange.23.js"
 Cohesion: 0.06
-Nodes (53): isOwnedCharacter(), Cross-character coordination over code-messages (cm), canPullFromBank(), canSpareExchange(), countExchangeInBag(), EXCHANGE_QUEUE, exchangeFrom(), exchangeSomething() (+45 more)
+Nodes (39): abandonTrip(), advanceSmartMove(), isOnTrip(), isTripHeld(), lockInventory(), magiportMp(), magiportReserveMp(), sortInv() (+31 more)
 
 ### Community 21 - "Impact Swap & Leases"
-Cohesion: 0.17
-Nodes (25): Per-tick gear selection from whole inventory, buildEquipPromises(), canSwapUntilImpact(), canWieldTwoHanded(), countWaitingGear(), dropEquipLease(), equipBatch(), findInvBooster() (+17 more)
+Cohesion: 0.14
+Nodes (30): Per-tick gear selection from whole inventory, buildEquipPromises(), canSwapUntilImpact(), canWieldTwoHanded(), classWeaponModifier(), countWaitingGear(), dropEquipLease(), equipBatch() (+22 more)
 
 ### Community 22 - "Cavalry Oneeye Tagging"
 Cohesion: 0.16
@@ -225,25 +217,25 @@ Nodes (13): calculateRogueItems(), calculateRogueItemsCached(), followUpFor(), i
 Cohesion: 0.19
 Nodes (25): aimAt(), firePlan(), getActionPlan(), getCupidPlan(), getEmergencyHealee(), getHuntersMarkTarget(), getPotentialTargets(), getRangerCast() (+17 more)
 
-### Community 27 - "merchant_witch.36.js"
-Cohesion: 0.18
-Nodes (18): approachWitch(), brewWitchCipher(), brewWitchMix(), canAffordMix(), countRightPlaces(), countWitchStock(), finishWitchBrewing(), getWitchCandidates() (+10 more)
+### Community 27 - "merchant_service.19.js"
+Cohesion: 0.12
+Nodes (23): isOwnedCharacter(), Cross-character coordination over code-messages (cm), biggestStackSlot(), canServeInPlace(), collectPartyLoot(), deliverItems(), deliverPotions(), deliverStock() (+15 more)
 
 ### Community 28 - "server_hop.14.js"
-Cohesion: 0.10
-Nodes (24): Server hopping for bosses, byHopPriority(), FATIGUE_EXEMPT_BOSSES, getExemptHopTarget(), getRaceCandidates(), HOP_BOSSES, HOP_REGIONS, HOP_RULES (+16 more)
+Cohesion: 0.06
+Nodes (32): getLineup(), isSightedSince(), merchantScoutingLoop(), MINI_BOSSES_TO_SCOUT, SCOUT_CONFIG, scoutSweep(), updateScoutInfo(), Server hopping for bosses (+24 more)
 
 ### Community 29 - "basic_function_loop.45.js"
 Cohesion: 0.06
 Nodes (28): isHandsOffMob(), getKissTarget(), getLoopInterval(), hasCosmeticSkill(), INTERVAL_BREAKPOINTS, kissedAt, leadSkillTimeout(), ms_to_next_skill() (+20 more)
 
 ### Community 30 - "basic_warrior.9.js"
-Cohesion: 0.06
-Nodes (20): aimAt(), getOffTankTauntTarget(), getTauntTarget(), getWarriorCast(), getWarriorHeldMobs(), IMPACT_SWAP_WEAPON_ALLOW_LIST, inRange(), mainLoop() (+12 more)
+Cohesion: 0.08
+Nodes (24): aimAt(), getOffTankTauntTarget(), getTauntTarget(), getWarriorCast(), getWarriorHeldMobs(), IMPACT_SWAP_WEAPON_ALLOW_LIST, inRange(), mainLoop() (+16 more)
 
 ### Community 31 - "pickTankGear"
-Cohesion: 0.14
-Nodes (21): conditionFrequencyScale(), fitsSlot(), frenzyFrequency(), gearAbilityWith(), getGearCopies(), getGearSlots(), getNextPoisonTarget(), getWornGearInfos() (+13 more)
+Cohesion: 0.18
+Nodes (18): burnIntensityCap(), explosionScore(), fightBurnDps(), fireballDamage(), fitsSlot(), getGearCopies(), getGearSlots(), getNextPoisonTarget() (+10 more)
 
 ### Community 32 - "Warrior Cleave"
 Cohesion: 0.12
@@ -257,9 +249,9 @@ Nodes (19): aimAt(), castFollowUp(), damageCastMpFloor(), damageCastMpReserve(),
 Cohesion: 0.17
 Nodes (18): BUYABLE, countCraftStock(), countCraftStockNeeded(), countInventoryAtLevel(), countItemsAtLevel(), countSpareAtLevel(), craft(), craftLevelTargets (+10 more)
 
-### Community 35 - "getEnRouteTarget"
-Cohesion: 0.12
-Nodes (16): castOnAttackCooldown(), getEnRouteCast(), getEnRouteTarget(), getEquipLeases(), hasCourageFor(), hasSlowingAbility(), hasWatchoutAbility(), isDyingToOurShot() (+8 more)
+### Community 35 - "merchant_gear.43.js"
+Cohesion: 0.21
+Nodes (14): calculateMerchantEquipments(), canWarpTo(), findSpareWarpVest(), getAttackWeaponReach(), getBestQuiver(), getCarriedItems(), getMaxAttackWeaponRange(), getMerchantAmulet() (+6 more)
 
 ### Community 36 - "Respawn & Midas Loot"
 Cohesion: 0.14
@@ -285,45 +277,37 @@ Nodes (13): calculatePriestItems(), getPriestAmulet(), getPriestGearPicks(), get
 Cohesion: 0.29
 Nodes (8): avgDmgTaken(), avgPartyDmgTaken(), healerHps(), healLoad(), isAllyInEmergency(), lifestealCredit(), mobbingMultiplier(), totalMobDps()
 
-### Community 42 - "shouldAttack"
-Cohesion: 0.33
-Nodes (6): getPenaltyBudgetMs(), hpot1Regen(), isBaitHeld(), isKitable(), isShotPending(), shouldAttack()
+### Community 42 - "getPlayersToHeal"
+Cohesion: 0.22
+Nodes (9): getBaitedBoss(), getHealPower(), getNearestBaitBoss(), getPlayersToHeal(), isBossLeech(), isBossOutsider(), isHoldingBait(), isUnhealedGhost() (+1 more)
 
 ### Community 43 - "merchant_lucky_slot_finder.30.js"
-Cohesion: 0.06
-Nodes (32): abandonTrip(), advanceSmartMove(), isOnTrip(), isTripHeld(), lockInventory(), magiportMp(), magiportReserveMp(), sortInv() (+24 more)
+Cohesion: 0.15
+Nodes (23): exportLuckySlotTally(), findProbeItemSlot(), getLeakSafeProduction(), getLuckySlotExport(), getLuckySlotPosterior(), getLuckyUpgradeSlot(), getNextProbeSlot(), getUpgradeDurationMs() (+15 more)
 
 ### Community 44 - "Home Server Settling"
 Cohesion: 0.22
 Nodes (8): getBeanSpot(), getHomeServer(), getHomeSetRetryDelay(), isAtHomeServer(), isHomeUnset(), settleHome(), travelling(), useHomeSettingStrategy()
 
 ### Community 45 - "growth_tracker.34.js"
-Cohesion: 0.18
-Nodes (20): classifyBurst(), getAccountedPermanents(), getGroupLive(), getGrowthGroupOf(), getGrowthGroups(), getSwingKills(), getWasteCause(), growthDamageRank() (+12 more)
+Cohesion: 0.08
+Nodes (28): characterInfoCache, characterStatus(), getCharacterInfo(), lastStatus, publishCharacterInfo(), publishCharacterStatus(), stackRoomOf(), classifyBurst() (+20 more)
 
-### Community 46 - "Fighter targeting chain (selectFightTarget order)"
-Cohesion: 0.18
-Nodes (10): Fighter targeting chain (selectFightTarget order), useDarkMageStrategy(), isDungeonBossOnUs(), planSpiderDenFight(), SPIDER_DEN, useSpiderDenStrategy(), planTombFights(), planTombTick() (+2 more)
-
-### Community 47 - "special_mob_fighter_strat.28.js"
-Cohesion: 0.32
-Nodes (11): CONTESTED_SPECIAL_MOB_IDS, forgetSpecialMobSighting(), getLeveledHarpyInVision(), getScoutReports(), getSpecialMobInVision(), getSpecialMobSighting(), isLeftToOthers(), isTakenBySomeoneElse() (+3 more)
+### Community 46 - "pickAmuletWithFrenzy"
+Cohesion: 0.25
+Nodes (9): conditionFrequencyScale(), frenzyFrequency(), gearAbilityWith(), impactProcShots(), impactSwapRoom(), pickAmuletWithFrenzy(), poisonFrequencyScale(), shotCycleMs() (+1 more)
 
 ### Community 48 - "Ranger Gear & Cupid"
 Cohesion: 0.33
 Nodes (9): calculateRangerItems(), chooseBowForSplashing(), equipRangerItems(), getCupidHealees(), isNegligibleMob(), isSafeToShoot(), pickBestBow(), RANGER_INV_ITEMS (+1 more)
 
-### Community 50 - "basic_function_farms.54.js"
-Cohesion: 0.24
-Nodes (5): FARMS, farmSpotCache, getAnchorSpot(), getFarm(), resolveFarm()
+### Community 49 - "sendableQuantity"
+Cohesion: 0.67
+Nodes (3): excessSnowballs(), sendableQuantity(), shareBagWithPartner()
 
 ### Community 52 - "Farming Strategy"
-Cohesion: 0.43
-Nodes (7): getFarmSpot(), getFarmTarget(), getOwnTarget(), isFarmMob(), isPartyEngaged(), lastEngagementAt, useFarmingStrategy()
-
-### Community 54 - "merchant_scout.29.js"
-Cohesion: 0.48
-Nodes (6): isSightedSince(), merchantScoutingLoop(), MINI_BOSSES_TO_SCOUT, SCOUT_CONFIG, scoutSweep(), updateScoutInfo()
+Cohesion: 0.22
+Nodes (9): calculateRangeRate(), selectFightTarget(), getFarmSpot(), getFarmTarget(), getOwnTarget(), isFarmMob(), isPartyEngaged(), lastEngagementAt (+1 more)
 
 ### Community 56 - "getAlliedNames"
 Cohesion: 0.40
@@ -345,36 +329,24 @@ Nodes (6): getCurrentServer(), getRoamingNpcSpot(), noteRoamingNpcs(), readStore
 Cohesion: 0.70
 Nodes (4): reportCave(), reportCaveEntities(), reportLoop(), reportMap()
 
-### Community 72 - "canBrewWitchCipher"
-Cohesion: 0.28
-Nodes (9): canBrewWitchCipher(), canWitchDayBrewOn(), getWitchBoardQuietMs(), getWitchDay(), getWitchRealmStatuses(), isLastWitchRoundOfDay(), isWitchBoardWorthStriking(), isWitchBrewDue() (+1 more)
-
-### Community 73 - "getWitchGatherPlan"
-Cohesion: 0.22
-Nodes (9): getFighterWitchPlan(), getWitchGatherPlan(), getWitchGatherSpot(), getWitchRoundKey(), getWitchStock(), isCaveRunOpen(), isCaveUnderway(), isWitchGathering() (+1 more)
-
-### Community 74 - "getNextTrickOrTreatDoor"
-Cohesion: 0.43
-Nodes (8): getDoorFront(), getKnockLimitKey(), getNextTrickOrTreatDoor(), getRealmHour(), getSettledDoors(), getUtcDay(), isKnockLimitReached(), knockNextDoor()
-
 ## Knowledge Gaps
 - **8 isolated node(s):** `Leader sends party invites (partyMems[0])`, `Server hopping for bosses`, `adventureland_mongodb server repo`, `graphify usage rules`, `Ranger cupid party healing` (+3 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 392 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 393 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `The crypt run is judged, not listed (crypt_fighter_strat.16.js)` connect `basic_warrior.9.js` to `Crypt Fight`, `Daily Event Bosses`, `Kiting & Targeting`, `Fighter targeting chain (selectFightTarget order)`, `Cavalry Oneeye Tagging`?**
-  _High betweenness centrality (0.099) - this node is a cross-community bridge._
+- **Why does `Native town() settles on landing (useTownWithRetry)` connect `strategic_smart_move.21.js` to `Merchant Home & Stand`?**
+  _High betweenness centrality (0.077) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `useCryptStrategy()` (e.g. with `basic_function.7.js` and `isCryptBoss()`) actually correct?**
   _`useCryptStrategy()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Leader sends party invites (partyMems[0])`, `Server hopping for bosses`, `adventureland_mongodb server repo` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Merchant Bank Storage` be split into smaller, more focused modules?**
   _Cohesion score 0.05700852189244784 - nodes in this community are weakly interconnected._
-- **Why does `kaansoral/adventureland_mongodb server source` connect `basic_warrior.9.js` to `merchant_witch.36.js`, `merchant_lucky_slot_finder.30.js`, `Upgrade Grace Planning`, `Realm fatigue and home-drop hopping`?**
-  _High betweenness centrality (0.083) - this node is a cross-community bridge._
+- **Why does `kaansoral/adventureland_mongodb server source` connect `growth_tracker.34.js` to `merchant_frenzinesss.100.js`, `Upgrade Grace Planning`, `merchant_exchange.23.js`, `server_hop.14.js`, `basic_warrior.9.js`?**
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
 - **Are the 18 inferred relationships involving `startMerchantLoops()` (e.g. with `basic_merchant.5.js` and `getLoopInterval()`) actually correct?**
   _`startMerchantLoops()` has 18 INFERRED edges - model-reasoned connections that need verification._
 - **Should `dungeon_fighter_strat.57.js` be split into smaller, more focused modules?**

@@ -3185,6 +3185,30 @@ mvampire leg. The graph stayed broken until an unknown map triggered `refreshPat
 kept that path, which is why it only surfaced after the upgrade. The second `prepare` is gone:
 `preparePathfinder` is the only builder.
 
+### Walking through walls into winter_cove's pockets (`COVE_CROSSINGS`, 2026-12-23)
+
+`winter_cove` has one door but 14 spawns, 13 of them in sealed pockets (~17% of the floor). The
+server's `random_place` draws from every spawn's flood fill, and a harpy uses it twice: its first
+spot (`random: true`) and an 8% `warp_on_hit`. Roaming never crosses walls. The rharpy does neither.
+A harpy in a pocket had a null path from outside, and the party a null path back out without town.
+
+The server has two checks on a walk through a wall:
+
+- **`move` handler:** the reported position and the destination must be on `smap_data` cells below 2,
+  else death and jail. Only sent moves are checked, so one uninterrupted move passes, and a `stop()`
+  halfway does not. `guardCrossings` wraps `parent.move`, which every move and `stop()` goes through,
+  and holds them until the crossing settles. This covers the icegolem river too.
+- **`red_zone`:** each player tick (75ms or more) while moving adds `cell - 1`, decaying 1%. Past 60
+  costs half the hp + 1000 and a violation. Slower means more ticks, hence the minimum speed on
+  each crossing (red_zone at most 55 at 76ms ticks, data version 18327).
+
+Three violations disconnect the character.
+
+The crossings are earthiverse's (ALClient `Pathfinder.ts`). They stay out of alpathfinder's graph:
+baked in, 8 of 30 ordinary cove routes went through walls, one with 5 crossings to save 23px.
+`_getCrossingPath` runs only when there is no ordinary path, and keeps the summed minimum speeds
+within ours. Below 84 speed some pockets stay out of reach (1, 5, 12 and 13 at 75).
+
 ### One malformed map traps the whole rebuild (2026-09-21)
 
 `prepare` wants `name`, `doors` and `spawns` on every entry in `G.maps`. A map missing any of the
