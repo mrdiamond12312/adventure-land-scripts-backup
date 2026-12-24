@@ -45,6 +45,15 @@ function isPullBrave(mob, mobsOnMe) {
   return (!FEAR_AFFECTS_HEAL && !isDragging()) || hasCourageFor([mob], mobsOnMe);
 }
 
+/** @returns {boolean} whether our attack could come back and poison us */
+function isPoisonBounceRisk(mob) {
+  return (
+    isReflective(mob) &&
+    damageTypeOf(character) === "magical" &&
+    gearAbilityWith({}, "poison").attr0 > 0
+  );
+}
+
 /**
  * Narrows the selected target to a mob to taunt as tanker or one to poison,
  * and to what we can actually hit: it, else the beefiest aggroed mob in reach.
@@ -70,7 +79,9 @@ function refineTarget(target) {
       inRange(entity, TARGET_SEARCH_RANGE_MULTIPLIER),
   );
   // Taunt and poison spread both need the mob actually reachable
-  const mobsInRange = mobsInSearchRange.filter((mob) => inRange(mob));
+  const mobsInRange = mobsInSearchRange.filter(
+    (mob) => inRange(mob) && !isPoisonBounceRisk(mob),
+  );
   const heldWeaponInfo = character.slots.mainhand
     ? item_info(character.slots.mainhand)
     : {};
@@ -109,7 +120,10 @@ function refineTarget(target) {
   const fallbacks = mobsInRange
     .filter((mob) => mob !== focus && mob.target)
     .sort((lhs, rhs) => rhs.hp - lhs.hp);
-  const reachable = inRange(focus) ? [focus, ...fallbacks] : fallbacks;
+  const reachable =
+    inRange(focus) && !isPoisonBounceRisk(focus)
+      ? [focus, ...fallbacks]
+      : fallbacks;
   const [best] = reachable
     .map((mob) => ({
       mob,
@@ -152,7 +166,8 @@ function getNextAction() {
     ? getEnRouteTarget()
     : refineTarget(fightTarget).attackTarget;
   if (mob?.mtype === "rudolph") return { skill: "heal", target: mob };
-  if (mob && shouldAttack(mob)) return { skill: "attack", target: mob };
+  if (mob && !isPoisonBounceRisk(mob) && shouldAttack(mob))
+    return { skill: "attack", target: mob };
 }
 
 /**
@@ -258,6 +273,7 @@ function getCurseTarget() {
           !mob.dead &&
           !mob.s.cursed &&
           !mob.immune &&
+          !isReflective(mob) &&
           is_in_range(mob, "curse") &&
           mob.hp > CURSE_HP_THRESHOLD,
       )

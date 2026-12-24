@@ -39,7 +39,7 @@ const FARMS = {
   },
   targetron: {
     map: "uhills",
-    at: { x: -289, y: -188 },
+    between: ["sparkbot", "targetron"],
     tanker: PRIEST,
     mobs: ["goldenbot", "targetron", "sparkbot"],
   },

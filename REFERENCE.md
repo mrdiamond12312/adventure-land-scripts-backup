@@ -4741,6 +4741,22 @@ unkilled one blocks the next. Their spawn spot is the parent pack's `boundary`, 
 checks `getMonsterSpawns(<parent>)`. The mimic has `aggro: 0`, so it will not chase a passing scout.
 Because the mimic stays where it spawned, both kobold packs have to be checked.
 
+**Goldenbot is not walked away from (2026-12-25).** The `rareMobHere` hop rule holds the realm while
+the fighters' report of it is under 30s old and no stranger holds it. A walk to a scouted mob also
+stops for a different special mob in sight.
+
+## Reflective mobs (`isReflective`, 2026-12-25)
+
+server.js `complete_attack`: a magical hit rolls `reflection`%, and a bounced one lands on the
+attacker with its `info.conditions` intact. So a bounced curse curses the priest, and a bounced
+poison proc cuts the heals he receives to 25% for 5s. Physical hits never bounce. From 5% up
+(sparkbot and iceroamer 8, slenderman 96, goblin 99, tiger 100):
+
+- the priest never curses them, and `getNextPoisonTarget` skips them, so poison gear earns nothing there;
+- the priest holds his attack on them while any poison gear is worn (`isPoisonBounceRisk`), and
+  hits something else in reach. Heals, taunts by skill and the zapper go on;
+- the mage shoots them last, after co-op mobs and everything that does not reflect.
+
 ## Cavalry on oneeyes (`merchant_cavalry.35.js`, 2026-10-20)
 
 Server rules, upstream `node/logic/cavalry.js` and `G.items.tracker.cavalry`:

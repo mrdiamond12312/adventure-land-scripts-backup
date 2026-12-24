@@ -97,6 +97,28 @@ const HOP_RULES = [
       if (get("caveRun") > Date.now()) return stayPut("cave run under way");
     },
   },
+  /** Stays while the fighters are on a rare mob that would be lost for good */
+  {
+    name: "rareMobHere",
+    enabled: true,
+    config: {
+      mobs: ["goldenbot"],
+      /** The fighters report every second while they fight it */
+      maxAgeMs: 30_000,
+    },
+    decide: (ctx, { mobs, maxAgeMs }) => {
+      const reports = readStore(SCOUT_LS_KEY);
+      const mob = mobs.find((type) => {
+        const { realm, seenAt, target } = reports[type] ?? {};
+        return (
+          realm === getCurrentServer() &&
+          Date.now() - seenAt <= maxAgeMs &&
+          (!target || getAlliedNames().has(target))
+        );
+      });
+      if (mob) return stayPut(`${mob} here`);
+    },
+  },
   /** The merchant alone goes where the day's mixes are worth most: a stalled narrow board, else the day's last round; the fighters stay */
   {
     name: "witchAlone",

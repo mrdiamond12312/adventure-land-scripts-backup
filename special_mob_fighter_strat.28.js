@@ -194,10 +194,16 @@ async function useSpecialMobStrategy() {
   }
 
   log(`Hunting ${sighting.mtype}`);
-  // The chain skips this strategy during its own trip, so the walk watches for leveled mobs
+  // The chain skips this strategy during its own trip, so the walk watches for other mobs
   advanceSmartMove(sighting, {
     useScare: true,
-    stopWatcher: () => !!getLeveledMobInVision(),
+    stopWatcher: () => {
+      const passed = getSpecialMobInVision();
+      return (
+        (!!passed && passed.mtype !== sighting.mtype) ||
+        !!getLeveledMobInVision()
+      );
+    },
   }).catch(() => {});
 
   return travelling();

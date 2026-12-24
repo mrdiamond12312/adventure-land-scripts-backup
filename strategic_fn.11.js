@@ -423,6 +423,19 @@ function isTrainingTarget(mob) {
   return /^target(_|$)/.test(mob?.mtype ?? "");
 }
 
+/** Reflection % from which a mob counts as reflective */
+const REFLECTIVE_MIN = 5;
+
+/** @returns {boolean} whether it may bounce a magical hit, and the conditions on it, back at us */
+function isReflective(mob) {
+  const reflection = mob?.reflection ?? G.monsters[mob?.mtype]?.reflection ?? 0;
+  return reflection >= REFLECTIVE_MIN;
+}
+
+function reflectiveLast(lhs, rhs) {
+  return Number(isReflective(lhs)) - Number(isReflective(rhs));
+}
+
 /** @returns {Object[]} TAKE_AGGRO_MOBS held by a stranger who is not a known tanker */
 function getAggroMobsToTake() {
   const allies = getAlliedNames();
@@ -1086,12 +1099,15 @@ function pickStatGear(stat) {
 
 /**
  * @param {Object[]} mobs - mobs in reach
- * @returns {Object|undefined} the hardest-hitting unpoisoned mob on an ally
+ * @returns {Object|undefined} the hardest-hitting unpoisoned mob on an ally, reflective ones left out
  */
 function getNextPoisonTarget(mobs) {
   const allies = getAlliedNames();
   return mobs
-    .filter((mob) => !mob.s.poisoned && allies.has(mob.target))
+    .filter(
+      (mob) =>
+        !mob.s.poisoned && !isReflective(mob) && allies.has(mob.target),
+    )
     .sort((lhs, rhs) => rhs.attack - lhs.attack || rhs.hp - lhs.hp)[0];
 }
 

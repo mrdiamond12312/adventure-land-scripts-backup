@@ -46,20 +46,25 @@ function planFight(target) {
   );
 
   if (
-    currentStrategy === usePullStrategies &&
+    (currentStrategy === usePullStrategies || isReflective(target)) &&
     !isPinnedTarget(target) &&
     aggroedMobs.length
   ) {
     target =
-      sortPullTargets(aggroedMobs, getSplashRadius(), cooperativeFirst)[0] ??
-      target;
+      sortPullTargets(
+        aggroedMobs,
+        getSplashRadius(),
+        (lhs, rhs) => cooperativeFirst(lhs, rhs) || reflectiveLast(lhs, rhs),
+      )[0] ?? target;
   }
 
   if (!target) return {};
 
   const attackTarget = inRange(target)
     ? target
-    : aggroedMobs.filter((mob) => mob !== target && inRange(mob))[0];
+    : aggroedMobs
+        .filter((mob) => mob !== target && inRange(mob))
+        .sort(reflectiveLast)[0];
   return { focus: target, attackTarget };
 }
 
