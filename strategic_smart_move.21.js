@@ -116,15 +116,23 @@ class StrategicSmartMove {
     parent.move = (x, y, code) => this.crossing ?? move(x, y, code);
   }
 
-  /** @returns {boolean} whether a straight move from where we stand runs through a crossing */
-  _isCrossing(goingX, goingY) {
-    const { real_x: x, real_y: y, map } = character;
+  /** @returns {boolean} whether a straight move, by default from where we stand, runs through a crossing */
+  _isCrossing(
+    goingX,
+    goingY,
+    { x, y, map } = {
+      x: character.real_x,
+      y: character.real_y,
+      map: character.map,
+    },
+    crossings = [RIVER_CROSSING, ...COVE_CROSSINGS],
+  ) {
     const dx = goingX - x;
     const dy = goingY - y;
     const lengthSquared = dx * dx + dy * dy;
     if (!lengthSquared) return false;
 
-    return [RIVER_CROSSING, ...COVE_CROSSINGS].some(([cheatMap, x1, y1, x2, y2]) => {
+    return crossings.some(([cheatMap, x1, y1, x2, y2]) => {
       if (cheatMap !== map) return false;
       const midX = (x1 + x2) / 2;
       const midY = (y1 + y2) / 2;
@@ -390,6 +398,7 @@ class StrategicSmartMove {
    * @param {string[]} [pathOptions.avoidMaps] - maps the path may not enter, pass through, or end on
    * @param {boolean} [pathOptions.avoidTown] - plan no town warp
    * @param {number} [pathOptions.getWithin] - end the path this close to the target
+   * @param {boolean} [pathOptions.useRiverCrossing] - false drops a path over RIVER_CROSSING
    */
   pathfinderGetPath(
     toPosition,
@@ -398,15 +407,33 @@ class StrategicSmartMove {
       avoidMaps = DEFAULT_AVOID_MAPS,
       avoidTown = false,
       getWithin,
+      useRiverCrossing = true,
     } = {},
   ) {
     this.refreshPathfinderFor(character.map, toPosition.map);
 
     const options = { speed, avoidMaps: [...avoidMaps], avoidTown, getWithin };
     const path = this._getPath(character, toPosition, options);
+    if (!useRiverCrossing && this._crossesRiver(path)) return;
     return path?.length
       ? path
       : (this._getCrossingPath(toPosition, options) ?? path);
+  }
+
+  /** @returns {boolean} whether the path walks over RIVER_CROSSING */
+  _crossesRiver(path) {
+    return !!path?.some((to, i) => {
+      const from = path[i - 1] ?? {
+        map: character.map,
+        x: character.real_x,
+        y: character.real_y,
+      };
+      return (
+        to.method === "move" &&
+        from.map === to.map &&
+        this._isCrossing(to.x, to.y, from, [RIVER_CROSSING])
+      );
+    });
   }
 
   _getPath(from, to, options) {
@@ -1032,6 +1059,7 @@ class StrategicSmartMove {
    * @param {boolean} extraOptions.useTown - whether paths and fallbacks may use town, default: true. Set false when towning is worse than not moving (e.g. a tanker holding mobs)
    * @param {number} extraOptions.getWithin - arrive once this close to the target, e.g. an npc's reach, default: undefined
    * @param {boolean} extraOptions.useTautPath - whether to walk each map's leg corner to corner (taut_path.33.js) rather than node by node, for kiting and engaging, default: false
+   * @param {boolean} extraOptions.useRiverCrossing - whether paths may take the icegolem river's cheat path, default: true
    */
   async smartMove(toPosition, extraOptions = {}) {
     // A path planned from inside a wall would start with a jailed move
@@ -1064,6 +1092,7 @@ class StrategicSmartMove {
       avoidMaps: DEFAULT_AVOID_MAPS,
       exact: false,
       getWithin: undefined,
+      useRiverCrossing: true,
       smartmoveDebug: false, // to set the global var smartmoveDebug
       ...extraOptions,
     };
@@ -1072,6 +1101,7 @@ class StrategicSmartMove {
       avoidMaps: options.avoidMaps,
       avoidTown: !options.useTown,
       getWithin: options.getWithin,
+      useRiverCrossing: options.useRiverCrossing,
     };
 
     if (!toPosition) return;

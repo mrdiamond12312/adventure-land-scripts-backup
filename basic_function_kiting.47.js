@@ -744,6 +744,8 @@ async function resolveDestination(desired, orbit, radiusTotal, target) {
   if (isOutOfReach && !isPreparingCave) {
     await smartMoveAroundWall(target, {
       useScare: ![TANKER, PRIEST].includes(character.name),
+      // The river is worth crossing for the icegolem, not for a stray mob
+      useRiverCrossing: !!target.cooperative,
     });
   }
   return null;

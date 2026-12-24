@@ -3209,6 +3209,15 @@ baked in, 8 of 30 ordinary cove routes went through walls, one with 5 crossings 
 `_getCrossingPath` runs only when there is no ordinary path, and keeps the summed minimum speeds
 within ours. Below 84 speed some pockets stay out of reach (1, 5, 12 and 13 at 75).
 
+### The kite only crosses the river for a boss (`useRiverCrossing`, 2026-12-25)
+
+The icegolem parties have no warrior, so the priest tanks, and his pull (`targetToTaunt`) beats the
+golem. A water spirit (`iceroamer`) in range across the river became his kite target; once it stepped
+out of range, `smartMoveAroundWall` walked him over the cheat path, away from the team he heals.
+The kite now passes `useRiverCrossing: !!target.cooperative`. The crossing is baked into the graph, so
+`pathfinderGetPath` drops a path that takes it rather than planning around it: there is no other way
+over. Cove crossings are unaffected, since leveled harpies are reached through this same kite.
+
 ### One malformed map traps the whole rebuild (2026-09-21)
 
 `prepare` wants `name`, `doors` and `spawns` on every entry in `G.maps`. A map missing any of the
