@@ -5372,7 +5372,8 @@ HP race come first, and the party goes back to the Witch afterwards.
   the holder. The warrior taunts it, but only off a party or same-coop holder: server.js taunt
   redirects only when `is_same(attacker, holder, 1)`, so the warrior takes only `cooperative` mobs
   (the grinch, off any coop hitter). The mimic is not coop: it stays the priest's 5% absorb gamble.
-- **No pulls on target dummies.** `isTrainingTarget` (`target*` mtypes, e.g. targetron) is part of
+- **No pulls on target dummies.** `isTrainingTarget` (`target` and `target_*` mtypes; targetron is a
+  real farm mob, so it is not one) is part of
   `isRiskyToPull` with `MELEE_IGNORE_LIST` and `WATCHOUT_ABILITIES`. Every pull and AOE gate uses
   it: priest taunt pull, pull-mode taunt and agitate, cleave, mage cburst. The zapper and the
   warrior's defensive taunts check `isTrainingTarget` alone.

@@ -19,7 +19,11 @@
   "45": "growth_tracker.34.js",
   "46": "getEnRouteTarget",
   "47": "special_mob_fighter_strat.28.js",
+  "49": "Bosses before the Witch (HOP_RULES / planHop)",
+  "50": "Realm fatigue and home-drop hopping",
+  "51": "getRaceCandidates",
   "53": "Per-skill loops (runSkillLoop canUse/cast/whileMoving)",
+  "54": "merchant_scout.29.js",
   "55": "Fighter targeting is a strategy chain (selectFightTarget)",
   "58": "merchant_luring.24.js"
 }

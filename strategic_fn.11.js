@@ -418,9 +418,9 @@ function hasSlowingAbility(mob) {
   return SLOWING_ABILITIES.some((skill) => !!mob?.abilities?.[skill]);
 }
 
-/** @returns {boolean} whether it is a target dummy (targetron, ...) no pull skill may aggro */
+/** @returns {boolean} whether it is a target dummy (target, target_a500, ...) no pull skill may aggro */
 function isTrainingTarget(mob) {
-  return !!mob?.mtype?.startsWith("target");
+  return /^target(_|$)/.test(mob?.mtype ?? "");
 }
 
 /** @returns {Object[]} TAKE_AGGRO_MOBS held by a stranger who is not a known tanker */

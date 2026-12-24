@@ -37,6 +37,12 @@ const FARMS = {
     at: { x: -289, y: -188 },
     mobs: ["goldenbot", "sparkbot"],
   },
+  targetron: {
+    map: "uhills",
+    at: { x: -289, y: -188 },
+    tanker: PRIEST,
+    mobs: ["goldenbot", "targetron", "sparkbot"],
+  },
   wolf: {
     map: "winterland",
     at: { x: 423, y: -2614 },
